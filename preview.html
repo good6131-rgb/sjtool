@@ -123,6 +123,7 @@
       margin: 20px 0 18px;
       font-size: clamp(1.95rem, 3.5vw, 2.85rem);
       line-height: 1.16; letter-spacing: -0.04em; font-weight: 900;
+      word-break: keep-all;
       text-shadow: 0 3px 30px rgba(0,0,0,0.55);
     }
     .hero h1 .h1-eyebrow {
@@ -136,7 +137,8 @@
       -webkit-text-fill-color: transparent; color: transparent;
     }
     .hero h1 .amp { color: #ff8a68; font-weight: 700; }
-    .hero-lead { margin: 0 0 26px; max-width: 33em; color: #d9cccc; font-size: 1rem; line-height: 1.72; }
+    .hero-lead { margin: 0 0 26px; max-width: 33em; color: #d9cccc; font-size: 1rem; line-height: 1.72; word-break: keep-all; }
+    .hero-lead strong { white-space: nowrap; }
     .hero-lead strong { color: #fff; font-weight: 800; }
 
     .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 28px; }
@@ -172,8 +174,9 @@
     }
     .hero-specs .spec { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: rgba(16,11,11,0.55); }
     .hero-specs .sk { font-size: 0.67rem; font-weight: 700; letter-spacing: 0.10em; color: #b69d9d; }
-    .hero-specs .sv { font-size: 0.86rem; font-weight: 800; color: #fff; letter-spacing: -0.015em; font-variant-numeric: tabular-nums; }
-    .hero-specs .sv-tel { font-size: 0.79rem; letter-spacing: -0.03em; }
+    .hero-specs .sv { font-size: 0.82rem; font-weight: 800; color: #fff; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .hero-specs .sv-sub { display: block; margin-top: 1px; font-size: 0.685rem; font-weight: 600; color: #c3aeae; letter-spacing: 0.005em; white-space: nowrap; }
+    .hero-specs .sv a { color: inherit; }
 
     .hero-showcase {
       position: relative; margin: 0; color: var(--ink);
@@ -370,7 +373,7 @@
       }
       .hero-grid, .grid-3, .about-box, .contact-wrap { grid-template-columns: 1fr; }
       .hero-grid { gap: 20px; }
-      .hero-badge { font-size: 0.655rem; gap: 8px; padding: 5px 10px 5px 8px; }
+      .hero-badge { font-size: 0.645rem; gap: 7px; row-gap: 4px; padding: 6px 10px 6px 8px; border-radius: 12px; }
       .hero-badge .sep { height: 9px; }
       .hero h1 { font-size: 1.72rem; line-height: 1.2; letter-spacing: -0.035em; margin: 14px 0 12px; }
       .hero h1 .h1-eyebrow { font-size: 0.4em; letter-spacing: 0.14em; margin-bottom: 7px; }
@@ -382,7 +385,7 @@
       .hero-specs .spec { padding: 9px 11px; gap: 3px; }
       .hero-specs .sk { font-size: 0.615rem; letter-spacing: 0.08em; }
       .hero-specs .sv { font-size: 0.79rem; }
-      .hero-specs .sv-tel { font-size: 0.735rem; }
+      .hero-specs .sv-sub { font-size: 0.655rem; }
 
       .hero-showcase { border-radius: 16px; padding: 13px 13px 10px; box-shadow: 0 24px 50px rgba(0,0,0,0.5); }
       .hero-showcase::before { width: 58px; height: 58px; border-radius: 0 16px 0 58px; }
@@ -439,7 +442,7 @@
           <span class="sep" aria-hidden="true"></span>
           <span>특허 DE 2331927 A1</span>
           <span class="sep" aria-hidden="true"></span>
-          <span>세진무역상사 공식 공급</span>
+          <span>세진무역상사</span>
         </div>
 
         <h1>
@@ -460,10 +463,10 @@
         </div>
 
         <div class="hero-specs">
-          <div class="spec"><span class="sk">특허 기술</span><span class="sv">JET 포인트탭</span></div>
-          <div class="spec"><span class="sk">코발트 소재</span><span class="sv">HSCO-42 · M42</span></div>
-          <div class="spec"><span class="sk">취급 브랜드</span><span class="sv">이시하시 · 히타치 · 도시마</span></div>
-          <div class="spec"><span class="sk">직통 상담</span><span class="sv sv-tel">02-2635-5923 · 010-2700-0006</span></div>
+          <div class="spec"><span class="sk">특허 기술</span><span class="sv">JET 포인트탭</span><span class="sv-sub">DE 2331927 A1</span></div>
+          <div class="spec"><span class="sk">코발트 소재</span><span class="sv">HSCO-42</span><span class="sv-sub">코발트 하이스</span></div>
+          <div class="spec"><span class="sk">취급 브랜드</span><span class="sv">이시하시·히타치</span><span class="sv-sub">도시마</span></div>
+          <div class="spec"><span class="sk">직통 상담</span><span class="sv"><a href="tel:0226355923">02-2635-5923</a></span><span class="sv-sub"><a href="tel:01027000006">010-2700-0006</a></span></div>
         </div>
       </div>
 
