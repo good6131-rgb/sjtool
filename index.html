@@ -348,7 +348,7 @@
     .form-note a { color: var(--primary); font-weight: 700; }
 
     /* ================= Long-neck highlight (hero) ================= */
-    .hero-feature { margin-top: 38px; scroll-margin-top: 80px; }
+    .hero-feature { position: relative; grid-column: 1 / -1; scroll-margin-top: 80px; }
     .hf-card {
       position: relative; background: #fff; color: var(--ink);
       border: 1px solid rgba(255,255,255,0.78); border-radius: 20px;
@@ -442,7 +442,8 @@
       .sc-foot span:first-child { max-width: 60%; line-height: 1.35; }
       .sc-foot a { font-size: 0.675rem; }
 
-      .hero-feature { margin-top: 22px; }
+      .hero-feature { margin-top: 6px; order: 2; }
+      .hero-showcase { order: 3; }
       .hf-card { border-radius: 16px; padding: 14px 13px 13px; box-shadow: 0 24px 50px rgba(0,0,0,0.5); }
       .hf-card::before { width: 66px; height: 66px; border-radius: 16px 0 66px 0; }
       .hf-eyebrow { font-size: 0.625rem; letter-spacing: 0.13em; gap: 6px; }
@@ -538,23 +539,23 @@
           <a href="https://ishihashi.co.jp/catalog/" target="_blank" rel="noopener">웹카탈로그 ↗</a>
         </figcaption>
       </figure>
-    </div>
 
-    <div class="container hero-feature" id="lnjet">
-      <div class="hf-card">
-        <div class="hf-head">
-          <span class="hf-eyebrow"><span class="dot" aria-hidden="true"></span>롱넥 포인트탭 (LNJET) 원리</span>
-          <span class="hf-tag">JET CHIP FLOW</span>
+      <div class="hero-feature" id="lnjet">
+        <div class="hf-card">
+          <div class="hf-head">
+            <span class="hf-eyebrow"><span class="dot" aria-hidden="true"></span>롱넥 포인트탭 (LNJET) 원리</span>
+            <span class="hf-tag">JET CHIP FLOW</span>
+          </div>
+          <h2 class="hf-title">좁은 상부 홀 통과 · 깊은 하부 홀까지 간섭 없이 <span class="hl">칩 하방 배출</span></h2>
+          <figure class="hf-shot">
+            <img src="long-neck-comparison.gif" width="1000" height="675" loading="lazy" decoding="async" alt="일반 롱생크 탭은 상부 홀에 걸리는 반면, 이시하시 롱넥 탭은 가는 네크로 깊은 하부 홀까지 간섭 없이 통과해 칩을 아래로 배출하는 원리 비교" />
+          </figure>
+          <p class="hf-foot">
+            <span><span class="mark bad" aria-hidden="true">✕</span>일반 롱생크 · 상부 홀 간섭</span>
+            <span><span class="mark good" aria-hidden="true">✓</span>이시하시 롱넥(LNJET) · 칩 하방 배출</span>
+            <a href="#contact">롱넥탭 규격·가격 문의 →</a>
+          </p>
         </div>
-        <h2 class="hf-title">좁은 상부 홀 통과 · 깊은 하부 홀까지 간섭 없이 <span class="hl">칩 하방 배출</span></h2>
-        <figure class="hf-shot">
-          <img src="long-neck-comparison.gif" width="1000" height="675" loading="lazy" decoding="async" alt="일반 롱생크 탭은 상부 홀에 걸리는 반면, 이시하시 롱넥 탭은 가는 네크로 깊은 하부 홀까지 간섭 없이 통과해 칩을 아래로 배출하는 원리 비교" />
-        </figure>
-        <p class="hf-foot">
-          <span><span class="mark bad" aria-hidden="true">✕</span>일반 롱생크 · 상부 홀 간섭</span>
-          <span><span class="mark good" aria-hidden="true">✓</span>이시하시 롱넥(LNJET) · 칩 하방 배출</span>
-          <a href="#contact">롱넥탭 규격·가격 문의 →</a>
-        </p>
       </div>
     </div>
   </section>
