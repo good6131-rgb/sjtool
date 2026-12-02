@@ -8,6 +8,8 @@
   <link rel="canonical" href="https://www.sjtool.kr/" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="theme-color" content="#0c0808" />
+  <meta name="google-site-verification" content="L86B3e984DVuNYcySnwWg6Az0WChbPjawoWqLwHwAzs" />
+  <meta name="naver-site-verification" content="046a06ce534c33510e8671a28b6b78b7bee86b1a" />
 
   <!-- Open Graph / 공유 미리보기 -->
   <meta property="og:type" content="website" />
@@ -441,7 +443,14 @@
       font: inherit; font-size: 0.93rem;
     }
     .form-grid textarea { min-height: 96px; resize: vertical; }
+    .form-grid .hp { display: none !important; }
     .btn-primary { background: var(--primary); color: #fff; }
+    .quote-quick { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .quote-quick .btn { padding: 11px 10px; font-size: 0.88rem; white-space: nowrap; }
+    .btn-quick-call { background: var(--primary); color: #fff; box-shadow: 0 8px 18px rgba(239,67,35,0.26); }
+    .btn-quick-call:hover { filter: brightness(1.06); }
+    .btn-quick-sms { background: #fff; color: var(--primary); border: 1px solid rgba(239,67,35,0.45); }
+    .btn-quick-sms:hover { background: rgba(239,67,35,0.07); }
 
     footer { border-top: 1px solid var(--line); background: #fff; padding: 26px 0; color: var(--muted); font-size: 0.87rem; }
 
@@ -1211,8 +1220,13 @@
           <div class="contact-item"><strong>이메일</strong><span><a href="mailto:good6131@naver.com">good6131@naver.com</a></span></div>
           <div class="contact-item"><strong>오시는 길</strong><span>서울 구로구 구로중앙로 197 기계공구상가 5동 210호</span></div>
         </div>
-        <form class="form-grid" id="quoteForm" action="mailto:good6131@naver.com" method="post" enctype="text/plain" aria-label="견적 문의 폼">
-          <input type="text" name="업체명" id="qCompany" placeholder="업체명 / 성함" autocomplete="organization" required />
+        <form class="form-grid" id="quoteForm" action="https://formsubmit.co/good6131@naver.com" method="POST" aria-label="견적 문의 폼">
+          <input type="hidden" name="_subject" value="[세진무역상사] sjtool.kr 견적 문의" />
+          <input type="hidden" name="_template" value="table" />
+          <input type="hidden" name="_captcha" value="false" />
+          <input type="hidden" name="_next" value="https://www.sjtool.kr/#quote" />
+          <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <input type="text" name="업체명_성함" id="qCompany" placeholder="업체명 / 성함" autocomplete="organization" required />
           <input type="tel" name="연락처" id="qPhone" placeholder="연락처 (예: 010-0000-0000)" autocomplete="tel" inputmode="tel" required />
           <select name="문의품목" id="qCategory">
             <option value="코발트 [스파이럴 · JET포인트]">코발트 [스파이럴 · JET포인트]</option>
@@ -1235,8 +1249,12 @@
             <option value="코발트 드릴 & 탭 세트 · 레인보우 세트">코발트 드릴 & 탭 세트 · 레인보우 세트</option>
           </select>
           <textarea name="문의내용" id="qDetail" placeholder="형번·규격(예: M6x1.0, Ø5.2), 피삭재, 수량을 적어 주세요." required></textarea>
-          <button type="submit" class="btn btn-primary">이메일로 견적 문의 보내기</button>
-          <p class="form-note">메일 앱이 열리지 않으면 <a href="mailto:good6131@naver.com">good6131@naver.com</a> 으로 바로 보내주시거나 <a href="tel:0226355923">02-2635-5923</a> 으로 전화 주세요.</p>
+          <button type="submit" class="btn btn-primary">견적 문의 보내기</button>
+          <div class="quote-quick">
+            <a class="btn btn-quick-call" href="tel:0226355923">📞 전화 02-2635-5923</a>
+            <a class="btn btn-quick-sms" href="sms:01027000006">✉ 문자 010-2700-0006</a>
+          </div>
+          <p class="form-note">보내주신 내용은 대표 메일로 바로 접수됩니다. 메일 대신 <a href="tel:0226355923">전화</a>·<a href="sms:01027000006">문자</a>로 문의하셔도 됩니다.</p>
         </form>
       </div>
     </div>
