@@ -1,0 +1,29 @@
+User-agent: *
+Allow: /
+
+# 검색·AI 검색 인용을 위한 크롤러 (개별 허용)
+User-agent: Googlebot
+Allow: /
+
+User-agent: Yeti
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+Sitemap: https://www.sjtool.kr/sitemap.xml
