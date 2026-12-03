@@ -409,8 +409,10 @@
     var runout = o.runout || 0.8;
 
     var pos = new Float32Array((rows + 1) * (segA + 1) * 3);
+    var uv = new Float32Array((rows + 1) * (segA + 1) * 2);
     var idx = [];
     var k3 = 0;
+    var k2 = 0;
     var i;
     var j;
 
@@ -460,6 +462,8 @@
         pos[k3++] = Math.cos(phi) * r;
         pos[k3++] = y;
         pos[k3++] = Math.sin(phi) * r;
+        uv[k2++] = j / segA;
+        uv[k2++] = y / tlen;
       }
     }
 
@@ -476,6 +480,7 @@
 
     var geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     geo.setIndex(idx);
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
@@ -548,6 +553,10 @@
     group.name = o.name || 'tap';
 
     var f = FINISH[o.finish] || FINISH.bronze;
+    if (!o.grindMap && !o.cutMat) {
+      o.grindMap = streakTexture(THREE, { w: 128, h: 256, base: '#d0d0d0', lines: 180 });
+      o.grindMap.repeat.set(9, 1.5);
+    }
     var cutMat =
       o.cutMat ||
       new THREE.MeshPhysicalMaterial({
@@ -556,7 +565,8 @@
         roughness: f.rough,
         clearcoat: f.clear,
         clearcoatRoughness: 0.32,
-        envMapIntensity: f.env
+        envMapIntensity: f.env,
+        roughnessMap: o.grindMap || null
       });
     var darkMat =
       o.darkMat ||
@@ -754,6 +764,8 @@
     grain.repeat.set(3, 1);
     var driveGrain = streakTexture(THREE, { w: 64, h: 256, base: '#b4b4b4', lines: 120 });
     driveGrain.repeat.set(2, 3);
+    var grind = streakTexture(THREE, { w: 128, h: 256, base: '#cfcfcf', lines: 200 });
+    grind.repeat.set(9, 1.5);
 
     var model = new THREE.Group();
     scene.add(model);
@@ -787,7 +799,8 @@
       markLen: 16,
       markFont: 60,
       grainMap: grain,
-      driveGrain: driveGrain
+      driveGrain: driveGrain,
+      grindMap: grind
     });
     main.group.position.set(-15, -main.total / 2 + 2, 0);
     main.group.rotation.z = 0.13;
@@ -820,7 +833,8 @@
       markLen: 11,
       markFont: 58,
       grainMap: grain,
-      driveGrain: driveGrain
+      driveGrain: driveGrain,
+      grindMap: grind
     });
     side.group.position.set(21, -side.total / 2 - 14, 34);
     side.group.rotation.set(0.04, 0.42, -0.26);
