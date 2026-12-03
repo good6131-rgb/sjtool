@@ -1435,7 +1435,8 @@
       lnjet.labels.visible = next !== 'compare';
       longTap.labels.visible = next !== 'compare';
       userMoved = false;
-      controls.autoRotate = !REDUCED;
+      /* side-by-side framing is exact only head-on: keep the camera still */
+      controls.autoRotate = !REDUCED && next !== 'compare';
       fit();
       replay();
       if (next === 'compare') setStatus('좌 · 이시하시 LNJET 통과 / 우 · 일반 롱생크 간섭', '');
