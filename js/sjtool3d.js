@@ -176,7 +176,7 @@
     /* overhead light card */
     box(680, 0, 620, 220, 'rgba(255,246,232,0.9)', 0.95);
     /* the studio wall: a bright band that wraps the horizon */
-    box(0, 320, W, 230, 'rgba(255,250,244,0.72)', 0.95);
+    box(0, 300, W, 260, 'rgba(240,240,244,0.30)', 0.9);
     /* warm accents kept from the page palette */
     box(240, 660, 460, 300, 'rgba(239,67,35,0.5)', 0.85);
     box(1560, 620, 360, 320, 'rgba(255,140,80,0.38)', 0.8);
@@ -297,9 +297,9 @@
       g.fillStyle = grd2;
     } else {
       var grd3 = g.createLinearGradient(0, H, 0, 0);
-      grd3.addColorStop(0, '#a8b3bd');
-      grd3.addColorStop(0.45, '#c9d3dc');
-      grd3.addColorStop(1, '#aab5bf');
+      grd3.addColorStop(0, '#8d99a5');
+      grd3.addColorStop(0.45, '#b4bfc9');
+      grd3.addColorStop(1, '#939fa9');
       g.fillStyle = grd3;
     }
     g.fillRect(0, 0, W, H);
@@ -385,13 +385,13 @@
     var h = crestR - rootR;
     var d = Math.abs(t - 0.5);
     if (d <= crestHalf) return crestR;
-    var k = (d - crestHalf) / (0.5 - crestHalf);
+    /* ISO basic profile: flat crest, straight flanks, a flat root land */
+    var rootHalf = crestHalf * 2.1;
+    if (d >= 0.5 - rootHalf) return rootR;
+    var k = (d - crestHalf) / (0.5 - rootHalf - crestHalf);
     if (k < 0) k = 0;
     if (k > 1) k = 1;
-    /* straight flank; only the last stretch eases into the root */
-    var e = k > 0.86 ? (k - 0.86) / 0.14 : 0;
-    var s = k - 0.16 * e * e;
-    return crestR - h * s;
+    return crestR - h * k;
   }
 
   function threadGeometry(THREE, o) {
@@ -400,7 +400,7 @@
     var crestR = o.threadR;
     var tlen = o.threadLen;
     var tipLen = Math.min(o.tipLen, tlen * 0.5);
-    var crestHalf = 0.048;
+    var crestHalf = 0.05;
     var fluteBottom = rootR;
     var flutes = o.flutes | 0;
     var rowsPerTurn = o.rowsPerTurn || 24;
@@ -605,11 +605,11 @@
       new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
         map: shankMap(THREE, o.shankTint),
-        metalness: 0.94,
-        roughness: 0.22,
-        clearcoat: 0.45,
-        clearcoatRoughness: 0.16,
-        envMapIntensity: 1.3,
+        metalness: 0.88,
+        roughness: 0.24,
+        clearcoat: 0.35,
+        clearcoatRoughness: 0.18,
+        envMapIntensity: 1.2,
         roughnessMap: grain
       });
     shankMat.map.wrapS = THREE.RepeatWrapping;
@@ -650,7 +650,7 @@
 
     /* blued square drive */
     var driveCirc = o.driveHalf * Math.SQRT2;
-    var shoulderH = 1.3;
+    var shoulderH = 0.9;
     var shoulder = new THREE.Mesh(
       new THREE.CylinderGeometry(driveCirc * 0.995, o.shankR * 0.999, shoulderH, 48, 1, false),
       darkMat
