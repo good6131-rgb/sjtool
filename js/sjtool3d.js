@@ -1297,6 +1297,8 @@
       return { mesh: mesh, items: items, dummy: new THREE.Object3D(), n: n };
     }
 
+    var labelScale = Math.min(1, Math.max(0.58, (host.clientWidth || 520) / 640));
+
     function makeAssembly(kind) {
       var group = new THREE.Group();
       var upper = plateMesh(58, 44, 6, UPPER_HOLE, 0x5ec8ff);
@@ -1317,13 +1319,16 @@
 
       var labels = new THREE.Group();
       var labUpper = labelSprite(THREE, '상부 홀 (좁음)', '#5ec8ff');
-      labUpper.position.set(-32, 2.6, 0);
+      labUpper.scale.multiplyScalar(labelScale);
+      labUpper.position.set(-33 * labelScale, 2.8, 0);
       labels.add(labUpper);
       var labLower = labelSprite(THREE, '하부 홀 (깊음)', '#3ddc86');
-      labLower.position.set(-32, -28.4, 0);
+      labLower.scale.multiplyScalar(labelScale);
+      labLower.position.set(-33 * labelScale, -28.2, 0);
       labels.add(labLower);
       var warn = labelSprite(THREE, '샹크 간섭 ✕', '#ff4a2c');
-      warn.position.set(16, 8, 0);
+      warn.scale.multiplyScalar(labelScale);
+      warn.position.set(17 * labelScale, 9, 0);
       warn.visible = false;
       labels.add(warn);
       group.add(labels);
