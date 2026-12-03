@@ -447,7 +447,8 @@
             if (d > Math.PI) d = TAU - d;
             var q = d / o.fluteHalf;
             if (q < 1) {
-              var bump = Math.pow(Math.cos(q * Math.PI * 0.5), 0.75);
+              /* flat-bottomed scoop with crisp edges, like a ground JET flute */
+              var bump = q < 0.52 ? 1 : Math.pow(Math.cos(((q - 0.52) / 0.48) * Math.PI * 0.5), 0.85);
               var cut = r - (r - fluteBottom) * bump;
               if (cut < r) r = cut;
             }
@@ -802,7 +803,7 @@
       driveGrain: driveGrain,
       grindMap: grind
     });
-    main.group.position.set(-15, -main.total / 2 + 2, 0);
+    main.group.position.set(-11, -main.total / 2 + 2, 0);
     main.group.rotation.z = 0.13;
     main.group.rotation.y = 0.1;
     pivot.add(main.group);
@@ -836,7 +837,7 @@
       driveGrain: driveGrain,
       grindMap: grind
     });
-    side.group.position.set(21, -side.total / 2 - 14, 34);
+    side.group.position.set(24, -side.total / 2 - 12, 34);
     side.group.rotation.set(0.04, 0.42, -0.26);
     pivot.add(side.group);
 
@@ -895,7 +896,7 @@
       var hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
       var distV = (framed.sizeY / 2) / Math.tan(vFov / 2);
       var distH = framed.radiusXZ / Math.tan(hFov / 2);
-      var dist = Math.max(distV, distH) * 1.1;
+      var dist = Math.max(distV, distH) * 1.05;
       camera.position.set(0, framed.centre.y + framed.sizeY * 0.015, dist);
       camera.lookAt(0, framed.centre.y, 0);
       camera.near = Math.max(1, dist * 0.08);
@@ -1384,7 +1385,7 @@
       var diagXZ = Math.hypot(size.x, size.z);
       var distV = size.y / 2 / Math.tan(vFov / 2);
       var distH = diagXZ / 2 / Math.tan(hFov / 2);
-      var dist = Math.max(distV, distH) * 1.1;
+      var dist = Math.max(distV, distH) * 1.05;
       var dir = new THREE.Vector3(0.42, 0.24, 1).normalize();
       controls.target.copy(centre);
       camera.position.copy(centre).add(dir.multiplyScalar(dist));
