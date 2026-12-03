@@ -347,10 +347,10 @@
    * ------------------------------------------------------------------ */
 
   var FINISH = {
-    bronze: { color: 0x6f6234, rough: 0.4, metal: 0.86, clear: 0.1, env: 1.1 },
-    gold: { color: 0xb8881e, rough: 0.34, metal: 0.86, clear: 0.14, env: 1.05 },
-    oxide: { color: 0x41474f, rough: 0.44, metal: 0.78, clear: 0.12, env: 1.05 },
-    steel: { color: 0xa9b6c2, rough: 0.28, metal: 1.0, clear: 0.14, env: 1.25 }
+    bronze: { color: 0x6d6037, rough: 0.5, metal: 0.55, clear: 0.06, env: 0.72 },
+    gold: { color: 0xb0821c, rough: 0.44, metal: 0.6, clear: 0.1, env: 0.8 },
+    oxide: { color: 0x3c424a, rough: 0.46, metal: 0.68, clear: 0.1, env: 0.92 },
+    steel: { color: 0xa9b6c2, rough: 0.3, metal: 0.9, clear: 0.12, env: 1.15 }
   };
 
   var TAP_DEFAULTS = {
@@ -605,8 +605,8 @@
       new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
         map: shankMap(THREE, o.shankTint),
-        metalness: 0.88,
-        roughness: 0.24,
+        metalness: 0.85,
+        roughness: 0.28,
         clearcoat: 0.35,
         clearcoatRoughness: 0.18,
         envMapIntensity: 1.2,
@@ -1068,6 +1068,11 @@
     sideLight.position.set(120, 10, 30);
     scene.add(sideLight);
 
+    /* work light on the tapping zone so the dark oxide part reads */
+    var workLight = new THREE.PointLight(0xfff0d8, 2200, 160, 2);
+    workLight.position.set(14, -22, 34);
+    scene.add(workLight);
+
     scene.add(new THREE.AmbientLight(0xffffff, 0.3));
     scene.add(new THREE.HemisphereLight(0xa8c6e8, 0x1a0c0b, 0.8));
 
@@ -1366,7 +1371,7 @@
       var distV = size.y / 2 / Math.tan(vFov / 2);
       var distH = diagXZ / 2 / Math.tan(hFov / 2);
       var dist = Math.max(distV, distH) * 1.1;
-      var dir = new THREE.Vector3(0.48, 0.42, 1).normalize();
+      var dir = new THREE.Vector3(0.42, 0.24, 1).normalize();
       controls.target.copy(centre);
       camera.position.copy(centre).add(dir.multiplyScalar(dist));
       controls.minDistance = dist * 0.45;
