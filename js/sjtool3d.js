@@ -1,8 +1,11 @@
 /*!
- * sjtool.kr — Three.js 3D upgrade (세진무역상사)
+ * sjtool.kr — Three.js 3D (세진무역상사) · v12
  *
- *  1) Hero showcase : procedural Ishihashi JET point tap (cobalt + TiN gold),
- *     slowly rotating, reacting to pointer parallax and drag.
+ *  1) Hero showcase : procedural ISHIHASHI JET point taps modelled from the
+ *     catalogue photos — 60° ground thread with a flat crest, shallow JET
+ *     helical flutes, chamfered lead with a centre hole, undercut neck,
+ *     brushed shank with laser marking (M16×2 H2 / IS HSCO ZIA) and a ground
+ *     square drive in blued steel.
  *  2) LNJET section : interactive long-neck principle viewer — transparent
  *     workpiece with a narrow upper hole and a deep lower hole, comparing the
  *     plain long-shank tap (interference) with the thin-neck LNJET tap
@@ -23,8 +26,15 @@
     frames: { hero: 0, lnjet: 0 },
     mode: null
   });
+  if (!diag.errors) diag.errors = [];
+  if (!diag.frames) diag.frames = { hero: 0, lnjet: 0 };
+
   var REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var TAU = Math.PI * 2;
+
+  window.addEventListener('error', function (e) {
+    diag.errors.push('window: ' + (e && e.message ? e.message : e));
+  });
 
   function webglOK() {
     try {
@@ -120,36 +130,56 @@
 
   var FONT = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Pretendard",sans-serif';
 
-  /* Studio environment drawn into a canvas — soft boxes, no external HDR. */
+  /* Studio environment drawn into a canvas — softboxes, no external HDR. */
   function studioEnv(THREE, opts) {
     var o = opts || {};
+    var W = 2048;
+    var H = 1024;
     var c = document.createElement('canvas');
-    c.width = 1024;
-    c.height = 512;
+    c.width = W;
+    c.height = H;
     var g = c.getContext('2d');
-    var sky = g.createLinearGradient(0, 0, 0, 512);
-    sky.addColorStop(0, o.top || '#221814');
-    sky.addColorStop(0.48, o.mid || '#0b0808');
+
+    var sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, o.top || '#241a16');
+    sky.addColorStop(0.42, o.mid || '#120c0b');
+    sky.addColorStop(0.72, o.low || '#070404');
     sky.addColorStop(1, o.bottom || '#040303');
     g.fillStyle = sky;
-    g.fillRect(0, 0, 1024, 512);
+    g.fillRect(0, 0, W, H);
 
     g.globalCompositeOperation = 'lighter';
-    function soft(x, y, r, color) {
-      var rg = g.createRadialGradient(x, y, 0, x, y, r);
-      rg.addColorStop(0, color);
-      rg.addColorStop(0.55, color.replace(/[\d.]+\)$/, '0.35)'));
-      rg.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = rg;
+
+    /* soft rectangular softbox: bright in the middle, feathered edges */
+    function box(x, y, w, h, color, strength) {
+      g.save();
       g.beginPath();
-      g.arc(x, y, r, 0, TAU);
-      g.fill();
+      g.rect(x, y, w, h);
+      g.clip();
+      var cx = x + w / 2;
+      var cy = y + h / 2;
+      var rg = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.72);
+      rg.addColorStop(0, color);
+      rg.addColorStop(0.55, color.replace(/,\s*([\d.]+)\)$/, ', $1)'));
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalAlpha = strength === undefined ? 1 : strength;
+      g.fillStyle = rg;
+      g.fillRect(x, y, w, h);
+      g.restore();
+      g.globalAlpha = 1;
     }
-    soft(250, 92, 210, 'rgba(255,252,246,0.98)');
-    soft(760, 165, 150, 'rgba(255,232,200,0.80)');
-    soft(95, 300, 210, 'rgba(239,67,35,0.72)');
-    soft(540, 400, 230, 'rgba(255,150,90,0.34)');
-    soft(900, 330, 170, 'rgba(150,190,255,0.28)');
+
+    /* tall white strip — reads as the long highlight down the shank */
+    box(150, 60, 300, 620, 'rgba(255,255,252,0.98)', 1);
+    /* secondary strip on the other side (thin, cool) */
+    box(1360, 120, 150, 560, 'rgba(214,232,255,0.8)', 0.85);
+    /* overhead warm fill */
+    box(700, 30, 520, 210, 'rgba(255,226,198,0.72)', 0.9);
+    /* warm red accent matching the page */
+    box(430, 640, 460, 300, 'rgba(239,67,35,0.62)', 0.9);
+    box(1640, 560, 340, 300, 'rgba(255,132,72,0.42)', 0.8);
+    /* floor bounce */
+    box(200, 880, 1600, 140, 'rgba(255,236,214,0.20)', 0.8);
 
     var tex = new THREE.CanvasTexture(c);
     tex.mapping = THREE.EquirectangularReflectionMapping;
@@ -213,61 +243,223 @@
     return sp;
   }
 
-  /* ------------------------------------------------------------------ * (thread + flutes + shank + square drive)
+  /* ------------------------------------------------------------------ *
+   * metal textures
    * ------------------------------------------------------------------ */
 
-  function threadGeometry(THREE, cfg) {
-    var threadR = cfg.threadR;
-    var coreR = cfg.coreR;
-    var threadLen = cfg.threadLen;
-    var pitch = cfg.pitch;
-    var tipLen = cfg.tipLen;
-    var flutes = cfg.flutes;
-    var fluteWidth = cfg.fluteWidth;
-    var helix = cfg.helix;
-    var segY = cfg.segY || 260;
-    var segA = cfg.segA || 104;
+  /* Long thin grind lines, used as a roughness map on shanks and drives. */
+  function streakTexture(THREE, o) {
+    o = o || {};
+    var W = o.w || 128;
+    var H = o.h || 512;
+    var c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    var g = c.getContext('2d');
+    g.fillStyle = o.base || '#9b9b9b';
+    g.fillRect(0, 0, W, H);
+    var n = o.lines || 220;
+    for (var i = 0; i < n; i++) {
+      var x = Math.random() * W;
+      var w = 0.4 + Math.random() * 1.5;
+      var a = 0.05 + Math.random() * 0.16;
+      g.fillStyle = (Math.random() < 0.5 ? 'rgba(255,255,255,' : 'rgba(0,0,0,') + a + ')';
+      g.fillRect(x, 0, w, H);
+    }
+    var t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 4;
+    return t;
+  }
 
-    var pos = new Float32Array((segY + 1) * (segA + 1) * 3);
+  /* Shank colour: brushed steel, or a TiN coat that fades to steel. */
+  function shankMap(THREE, tint) {
+    var W = 64;
+    var H = 512;
+    var c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    var g = c.getContext('2d');
+    if (tint === 'titan') {
+      var grd = g.createLinearGradient(0, H, 0, 0);
+      grd.addColorStop(0, '#d8a531');
+      grd.addColorStop(0.34, '#cfa53c');
+      grd.addColorStop(0.52, '#c6c3b4');
+      grd.addColorStop(1, '#d5dbe2');
+      g.fillStyle = grd;
+    } else if (tint === 'steelgold') {
+      var grd2 = g.createLinearGradient(0, H, 0, 0);
+      grd2.addColorStop(0, '#c9c2ac');
+      grd2.addColorStop(0.18, '#dfe3e6');
+      grd2.addColorStop(1, '#cfd7df');
+      g.fillStyle = grd2;
+    } else {
+      var grd3 = g.createLinearGradient(0, H, 0, 0);
+      grd3.addColorStop(0, '#c8d2dc');
+      grd3.addColorStop(0.5, '#dfe6ec');
+      grd3.addColorStop(1, '#c4cdd6');
+      g.fillStyle = grd3;
+    }
+    g.fillRect(0, 0, W, H);
+
+    var tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  /* Laser marking wrapped around the shank, reading along the axis. */
+  function markTexture(THREE, lines, o) {
+    o = o || {};
+    var W = 1024;
+    var H = 512;
+    var c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    var g = c.getContext('2d');
+    g.clearRect(0, 0, W, H);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    var fs = o.font || 62;
+    var gap = o.gap || 66;
+    for (var i = 0; i < lines.length; i++) {
+      g.save();
+      g.translate(W / 2 + i * gap - gap * 0.5, H / 2);
+      g.rotate(-Math.PI / 2);
+      g.font = '700 ' + fs + 'px "Arial Narrow","Helvetica Neue",Arial,sans-serif';
+      g.fillStyle = 'rgba(16,18,22,0.82)';
+      g.fillText(lines[i], 0, 0);
+      g.restore();
+    }
+    var tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.repeat.set(2, 1);
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * tap geometry
+   * ------------------------------------------------------------------ */
+
+  var FINISH = {
+    bronze: { color: 0x93813f, rough: 0.33, metal: 0.94, clear: 0.18, env: 1.05 },
+    gold: { color: 0xcb9a24, rough: 0.27, metal: 0.95, clear: 0.26, env: 1.15 },
+    oxide: { color: 0x2f343c, rough: 0.42, metal: 0.9, clear: 0.08, env: 0.95 },
+    steel: { color: 0xa9b6c2, rough: 0.26, metal: 1.0, clear: 0.14, env: 1.2 }
+  };
+
+  var TAP_DEFAULTS = {
+    threadR: 8,
+    coreR: 6.86,
+    pitch: 2,
+    threadLen: 30,
+    tipLen: 6,
+    runout: 0.9,
+    flutes: 3,
+    fluteHalf: 0.46,
+    fluteTwist: 0.05,
+    fluteDepth: 0.2,
+    fluteOffset: 0.7,
+    shankR: 6.25,
+    shankLen: 58,
+    neckLen: 2.4,
+    driveHalf: 5,
+    driveLen: 13,
+    rowsPerTurn: 26,
+    segA: 132,
+    finish: 'bronze',
+    shankTint: 'steel',
+    mark: null,
+    markLen: 15,
+    spin: 0
+  };
+
+  /* Radius of the thread at phase t (0..1 of one pitch): a 60° form with a
+     flat crest, eased into a rounded root — like a ground tap. */
+  function threadRadiusAt(t, rootR, crestR, crestHalf) {
+    var h = crestR - rootR;
+    var d = Math.abs(t - 0.5);
+    if (d <= crestHalf) return crestR;
+    var k = (d - crestHalf) / (0.5 - crestHalf);
+    if (k < 0) k = 0;
+    if (k > 1) k = 1;
+    /* near-linear flank with eased crest/root shoulders */
+    var s = k - Math.sin(TAU * k) / TAU;
+    return rootR + h * s;
+  }
+
+  function threadGeometry(THREE, o) {
+    var P = o.pitch;
+    var rootR = o.coreR;
+    var crestR = o.threadR;
+    var tlen = o.threadLen;
+    var tipLen = Math.min(o.tipLen, tlen * 0.5);
+    var crestHalf = 0.075;
+    var fluteBottom = rootR;
+    var flutes = o.flutes | 0;
+    var rowsPerTurn = o.rowsPerTurn || 24;
+    var rows = Math.max(28, Math.round((tlen / P) * rowsPerTurn));
+    var segA = o.segA || 128;
+    var runout = o.runout || 0.8;
+
+    var pos = new Float32Array((rows + 1) * (segA + 1) * 3);
     var idx = [];
-    var k = 0;
+    var k3 = 0;
+    var i;
+    var j;
 
-    for (var i = 0; i <= segY; i++) {
-      var y = (threadLen * i) / segY;
-      var taper = y < tipLen ? 0.26 + 0.74 * Math.pow(y / tipLen, 0.9) : 1;
-      for (var j = 0; j <= segA; j++) {
-        var phi = (TAU * (j % segA)) / segA;
+    for (i = 0; i <= rows; i++) {
+      var y = (tlen * i) / rows;
 
-        /* right-hand thread profile (sharp V, like a ground tap) */
-        var t = (y / pitch + phi / TAU) % 1;
-        if (t < 0) t += 1;
-        var tri = 1 - Math.abs(2 * t - 1);
+      /* chamfered lead: a cone trims the thread crests down to the point */
+      var coneR = 1e9;
+      if (y < tipLen) coneR = 0.95 + (crestR * 0.999 - 0.95) * Math.pow(y / tipLen, 0.82);
 
-        var r = coreR + (threadR - coreR) * tri;
+      /* flutes are a little deeper towards the cutting end */
+      var depthNow = o.fluteDepth * (0.8 + 0.45 * (1 - y / tlen));
+      fluteBottom = rootR - (crestR - rootR) * depthNow;
 
-        /* flutes (spiral grooves) cut through thread and core */
+      /* thread runout into the undercut at the shank end */
+      var runK = 1;
+      var remain = tlen - y;
+      if (remain < runout) runK = 0.34 + 0.66 * (remain / runout);
+
+      for (j = 0; j <= segA; j++) {
+        var phi = (TAU * j) / segA;
+        var t = y / P + phi / TAU;
+        t = t - Math.floor(t);
+
+        var r = threadRadiusAt(t, rootR, crestR, crestHalf);
+
         if (flutes > 0) {
-          var dmin = Math.PI;
           for (var f = 0; f < flutes; f++) {
-            var ang = (TAU * f) / flutes + y * helix;
-            var d = Math.abs((((phi - ang + Math.PI) % TAU) + TAU) % TAU - Math.PI);
-            if (d < dmin) dmin = d;
-          }
-          if (dmin < fluteWidth) {
-            var m = Math.cos((dmin / fluteWidth) * Math.PI * 0.5);
-            r -= coreR * 0.62 * m * m;
+            var ang = o.fluteOffset + (TAU * f) / flutes + y * o.fluteTwist;
+            var d = Math.abs(phi - ang);
+            if (d > Math.PI) d = TAU - d;
+            var q = d / o.fluteHalf;
+            if (q < 1) {
+              var bump = Math.pow(Math.cos(q * Math.PI * 0.5), 1.55);
+              var cut = r - (r - fluteBottom) * bump;
+              if (cut < r) r = cut;
+            }
           }
         }
 
-        r = Math.max(r * taper, 0.16);
-        pos[k++] = Math.cos(phi) * r;
-        pos[k++] = y;
-        pos[k++] = Math.sin(phi) * r;
+        if (r > coneR) r = coneR;
+        r = rootR + (r - rootR) * runK;
+
+        if (r < 0.05) r = 0.05;
+        pos[k3++] = Math.cos(phi) * r;
+        pos[k3++] = y;
+        pos[k3++] = Math.sin(phi) * r;
       }
     }
 
     var row = segA + 1;
-    for (var a = 0; a < segY; a++) {
+    for (var a = 0; a < rows; a++) {
       for (var b = 0; b < segA; b++) {
         var p0 = a * row + b;
         var p1 = p0 + 1;
@@ -281,39 +473,99 @@
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setIndex(idx);
     geo.computeVertexNormals();
+    geo.computeBoundingSphere();
     return geo;
   }
 
-  function buildTap(THREE, cfg) {
-    var o = Object.assign(
-      {
-        threadR: 4,
-        coreR: 3.1,
-        threadLen: 26,
-        pitch: 1.7,
-        tipLen: 3.4,
-        flutes: 3,
-        fluteWidth: 0.62,
-        helix: 0.09,
-        neckR: 0,
-        neckLen: 0,
-        shankR: 5,
-        shankLen: 30,
-        driveLen: 9,
-        segY: 260,
-        segA: 104,
-        material: null,
-        driveMaterial: null
-      },
-      cfg
-    );
+  /* Tip face: a thin ring round the centre hole plus the conical recess. */
+  function tipParts(THREE, o, mat) {
+    var grp = new THREE.Group();
+    var darkMat = new THREE.MeshStandardMaterial({
+      color: 0x0b0e12,
+      metalness: 0.4,
+      roughness: 0.72,
+      envMapIntensity: 0.5,
+      side: THREE.DoubleSide
+    });
+    var ring = new THREE.Mesh(new THREE.RingGeometry(0.44, 0.95, 40, 1), mat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.001;
+    grp.add(ring);
+
+    var hole = new THREE.Mesh(new THREE.ConeGeometry(0.44, 1.5, 24, 1, true), darkMat);
+    hole.position.y = 0.75;
+    grp.add(hole);
+
+    var bottom = new THREE.Mesh(new THREE.CircleGeometry(0.44, 24), darkMat);
+    bottom.rotation.x = -Math.PI / 2;
+    bottom.position.y = 1.5;
+    grp.add(bottom);
+    return grp;
+  }
+
+  function squareDriveGeometry(THREE, half, len) {
+    var r = Math.min(half * 0.18, 1.1);
+    var s = new THREE.Shape();
+    s.moveTo(-half + r, -half);
+    s.lineTo(half - r, -half);
+    s.quadraticCurveTo(half, -half, half, -half + r);
+    s.lineTo(half, half - r);
+    s.quadraticCurveTo(half, half, half - r, half);
+    s.lineTo(-half + r, half);
+    s.quadraticCurveTo(-half, half, -half, half - r);
+    s.lineTo(-half, -half + r);
+    s.quadraticCurveTo(-half, -half, -half + r, -half);
+
+    var geo = new THREE.ExtrudeGeometry(s, {
+      depth: len,
+      bevelEnabled: true,
+      bevelSize: 0.32,
+      bevelThickness: 0.32,
+      bevelSegments: 2,
+      curveSegments: 5,
+      steps: 1
+    });
+    geo.rotateX(-Math.PI / 2);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  function buildTap(THREE, cfgIn) {
+    var o = {};
+    var k;
+    for (k in TAP_DEFAULTS) o[k] = TAP_DEFAULTS[k];
+    if (cfgIn) for (k in cfgIn) o[k] = cfgIn[k];
 
     var group = new THREE.Group();
-    var mat = o.material;
+    group.name = o.name || 'tap';
 
-    var thread = new THREE.Mesh(threadGeometry(THREE, o), mat);
+    var f = FINISH[o.finish] || FINISH.bronze;
+    var cutMat =
+      o.cutMat ||
+      new THREE.MeshPhysicalMaterial({
+        color: f.color,
+        metalness: f.metal,
+        roughness: f.rough,
+        clearcoat: f.clear,
+        clearcoatRoughness: 0.32,
+        envMapIntensity: f.env
+      });
+    var darkMat =
+      o.darkMat ||
+      new THREE.MeshStandardMaterial({
+        color: 0x14181e,
+        metalness: 0.35,
+        roughness: 0.62,
+        envMapIntensity: 0.6
+      });
+
+    var thread = new THREE.Mesh(threadGeometry(THREE, o), cutMat);
     thread.name = 'thread';
     group.add(thread);
+
+    var tip = tipParts(THREE, o, cutMat);
+    tip.position.y = 0;
+    group.add(tip);
 
     var y0 = o.threadLen;
     var pts = [];
@@ -321,45 +573,106 @@
       pts.push(new THREE.Vector2(Math.max(r, 0.001), y));
     }
 
-    if (o.neckLen > 0.5) {
-      P(o.threadR * 0.94, y0);
-      P(o.neckR * 1.45, y0 + 0.9);
-      P(o.neckR, y0 + 1.9);
-      P(o.neckR, y0 + o.neckLen - 1.1);
-      P(o.shankR * 0.92, y0 + o.neckLen + 0.9);
-      P(o.shankR, y0 + o.neckLen + 2.1);
-    } else {
-      P(o.threadR * 0.94, y0);
-      P(o.shankR * 0.96, y0 + 0.9);
-      P(o.shankR, y0 + 1.7);
-    }
-
+    var neckR = o.neckR || o.coreR * 0.9;
     var shankTop = y0 + o.neckLen + o.shankLen;
 
-    /* chuck groove near the top of the shank */
-    P(o.shankR, shankTop - 4.2);
-    P(o.shankR * 0.8, shankTop - 3.4);
-    P(o.shankR * 0.8, shankTop - 1.8);
-    P(o.shankR, shankTop - 1.0);
-    P(o.shankR, shankTop);
-    P(o.shankR * 0.66, shankTop + 0.2);
+    P(o.coreR * 0.99, y0);
+    P(neckR * 1.06, y0 + 0.28);
+    P(neckR, y0 + 0.62);
+    P(neckR, y0 + o.neckLen - 1.9);
+    P(neckR + (o.shankR - neckR) * 0.16, y0 + o.neckLen - 1.05);
+    P(neckR + (o.shankR - neckR) * 0.62, y0 + o.neckLen - 0.42);
+    P(o.shankR * 0.995, y0 + o.neckLen - 0.06);
+    P(o.shankR, y0 + o.neckLen + 0.02);
 
-    var body = new THREE.Mesh(new THREE.LatheGeometry(pts, 64), mat);
-    group.add(body);
+    var neck = new THREE.Mesh(new THREE.LatheGeometry(pts, 72), cutMat);
+    neck.name = 'neck';
+    group.add(neck);
 
-    var driveW = o.shankR * 1.36;
-    var drive = new THREE.Mesh(
-      new THREE.BoxGeometry(driveW, o.driveLen, driveW),
-      o.driveMaterial || mat
+    /* brushed shank, mapped so the grind lines run along the axis */
+    var grain = o.grainMap || null;
+    var shankMat =
+      o.shankMat ||
+      new THREE.MeshPhysicalMaterial({
+        color: 0xffffff,
+        map: shankMap(THREE, o.shankTint),
+        metalness: 1,
+        roughness: 0.17,
+        clearcoat: 0.55,
+        clearcoatRoughness: 0.14,
+        envMapIntensity: 1.55,
+        roughnessMap: grain
+      });
+    shankMat.map.wrapS = THREE.RepeatWrapping;
+
+    var shankY0 = y0 + o.neckLen - 0.05;
+    var shankH = shankTop - shankY0;
+    var shank = new THREE.Mesh(
+      new THREE.CylinderGeometry(o.shankR, o.shankR * 1.002, shankH, 64, 1, true),
+      shankMat
     );
-    drive.position.y = shankTop + o.driveLen / 2;
+    shank.position.y = shankY0 + shankH / 2;
+    shank.name = 'shank';
+    group.add(shank);
+
+    /* laser marking on the shank, just above the thread */
+    if (o.mark && o.mark.length) {
+      var mTex = markTexture(THREE, o.mark, { font: o.markFont || 62, gap: o.markGap || 66 });
+      var markMat = new THREE.MeshStandardMaterial({
+        map: mTex,
+        transparent: true,
+        alphaTest: 0.04,
+        metalness: 0.25,
+        roughness: 0.72,
+        depthWrite: false,
+        color: 0x101317,
+        polygonOffset: true,
+        polygonOffsetFactor: -2
+      });
+      var mark = new THREE.Mesh(
+        new THREE.CylinderGeometry(o.shankR * 1.004, o.shankR * 1.004, o.markLen, 64, 1, true),
+        markMat
+      );
+      mark.position.y = y0 + o.neckLen + o.markLen / 2 + 1.2;
+      mark.rotation.y = -Math.PI / 2;
+      mark.renderOrder = 2;
+      group.add(mark);
+    }
+
+    /* blued square drive */
+    var driveCirc = o.driveHalf * Math.SQRT2;
+    var shoulderH = 1.7;
+    var shoulder = new THREE.Mesh(
+      new THREE.CylinderGeometry(driveCirc * 0.995, o.shankR * 0.999, shoulderH, 48, 1, false),
+      darkMat
+    );
+    shoulder.position.y = shankTop + shoulderH / 2;
+    group.add(shoulder);
+
+    var driveMat =
+      o.driveMat ||
+      new THREE.MeshPhysicalMaterial({
+        color: 0x232936,
+        metalness: 0.96,
+        roughness: 0.35,
+        clearcoat: 0.2,
+        envMapIntensity: 1.0,
+        roughnessMap: o.driveGrain || null
+      });
+
+    var drive = new THREE.Mesh(squareDriveGeometry(THREE, o.driveHalf, o.driveLen), driveMat);
+    drive.position.y = shankTop + shoulderH;
     group.add(drive);
+
+    var total = shankTop + shoulderH + o.driveLen;
 
     return {
       group: group,
       threadLen: o.threadLen,
       shankTop: shankTop,
-      total: shankTop + o.driveLen
+      total: total,
+      shankStart: y0 + o.neckLen,
+      radius: Math.max(o.threadR, o.shankR, driveCirc)
     };
   }
 
@@ -378,39 +691,44 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 1.03;
+    if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     var scene = new THREE.Scene();
     scene.environment = studioEnv(THREE);
-    scene.environmentIntensity = 1.2;
+    if ('environmentIntensity' in scene) scene.environmentIntensity = 1.25;
 
-    var camera = new THREE.PerspectiveCamera(30, 1, 1, 4000);
+    var camera = new THREE.PerspectiveCamera(24, 1, 0.5, 4000);
 
-    var key = new THREE.DirectionalLight(0xfff4ea, 3.2);
-    key.position.set(-60, 120, 90);
+    var key = new THREE.DirectionalLight(0xfff6ee, 3.0);
+    key.position.set(-80, 140, 120);
     scene.add(key);
 
-    var rim = new THREE.DirectionalLight(0xff5a2f, 2.4);
-    rim.position.set(-130, -20, -50);
+    var rim = new THREE.DirectionalLight(0xff5f34, 2.2);
+    rim.position.set(-150, -30, -80);
     scene.add(rim);
 
-    var fill = new THREE.DirectionalLight(0xffc07a, 1.3);
-    fill.position.set(100, 20, 70);
+    var fill = new THREE.DirectionalLight(0xffd7a8, 1.5);
+    fill.position.set(120, 30, 100);
     scene.add(fill);
 
-    var front = new THREE.DirectionalLight(0xfff0e4, 1.5);
-    front.position.set(20, 30, 140);
+    var coolRim = new THREE.DirectionalLight(0xa9cbff, 1.6);
+    coolRim.position.set(140, 60, -110);
+    scene.add(coolRim);
+
+    var front = new THREE.DirectionalLight(0xffffff, 1.1);
+    front.position.set(10, 20, 160);
     scene.add(front);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.25));
-    scene.add(new THREE.HemisphereLight(0xbfd4ee, 0x241010, 1.35));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.22));
+    scene.add(new THREE.HemisphereLight(0xbfd4ee, 0x241010, 1.1));
 
-    /* warm glow behind the tap */
+    /* warm glow behind the taps */
     var glow = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: radialTexture(THREE, [
-          [0, 'rgba(255,96,54,0.50)'],
-          [0.55, 'rgba(180,40,20,0.16)'],
+          [0, 'rgba(255,104,58,0.42)'],
+          [0.55, 'rgba(168,40,20,0.13)'],
           [1, 'rgba(0,0,0,0)']
         ]),
         transparent: true,
@@ -418,28 +736,15 @@
         blending: THREE.AdditiveBlending
       })
     );
-    glow.scale.set(300, 300, 1);
-    glow.position.set(0, -10, -150);
+    glow.scale.set(360, 360, 1);
+    glow.position.set(10, 0, -220);
     scene.add(glow);
 
-    var cobalt = new THREE.MeshStandardMaterial({
-      color: 0xa3b4c6,
-      metalness: 1,
-      roughness: 0.24,
-      envMapIntensity: 1.35
-    });
-    var gold = new THREE.MeshStandardMaterial({
-      color: 0xd8a63a,
-      metalness: 1,
-      roughness: 0.2,
-      envMapIntensity: 1.45
-    });
-    var dark = new THREE.MeshStandardMaterial({
-      color: 0x2a3038,
-      metalness: 0.9,
-      roughness: 0.45,
-      envMapIntensity: 0.9
-    });
+    /* shared textures */
+    var grain = streakTexture(THREE, { base: '#8f8f8f', lines: 240 });
+    grain.repeat.set(3, 1);
+    var driveGrain = streakTexture(THREE, { w: 64, h: 256, base: '#b4b4b4', lines: 120 });
+    driveGrain.repeat.set(2, 3);
 
     var model = new THREE.Group();
     scene.add(model);
@@ -448,93 +753,136 @@
     model.add(pivot);
 
     var main = buildTap(THREE, {
-      material: cobalt,
-      driveMaterial: dark,
-      threadR: 4.7,
-      coreR: 4.32,
-      threadLen: 46,
-      pitch: 1.15,
-      tipLen: 3.0,
+      name: 'jet-cobalt',
+      threadR: 8,
+      coreR: 6.88,
+      pitch: 2,
+      threadLen: 30,
+      tipLen: 6.4,
+      runout: 0.95,
       flutes: 3,
-      fluteWidth: 0.62,
-      helix: 0.05,
-      shankR: 4.35,
-      shankLen: 34,
-      driveLen: 10,
-      segY: 400,
-      segA: 128
+      fluteHalf: 0.54,
+      fluteTwist: 0.052,
+      fluteDepth: 0.2,
+      fluteOffset: 0.9,
+      shankR: 6.25,
+      shankLen: 58,
+      neckLen: 2.5,
+      driveHalf: 5,
+      driveLen: 13,
+      rowsPerTurn: 28,
+      segA: 136,
+      finish: 'bronze',
+      shankTint: 'steel',
+      mark: ['M16×2  H2', 'IS  HSCO  ZIA'],
+      markLen: 16,
+      markFont: 60,
+      grainMap: grain,
+      driveGrain: driveGrain
     });
-    main.group.position.set(-2, -main.total / 2, 0);
-    main.group.rotation.z = 0.13;
+    main.group.position.set(-3, -main.total / 2 + 4, 6);
+    main.group.rotation.z = 0.155;
+    main.group.rotation.y = 0.15;
     pivot.add(main.group);
 
     var side = buildTap(THREE, {
-      material: gold,
-      driveMaterial: dark,
-      threadR: 3.3,
-      coreR: 3.02,
-      threadLen: 29,
-      pitch: 1.15,
-      tipLen: 2.6,
+      name: 'jet-tin',
+      threadR: 5,
+      coreR: 4.28,
+      pitch: 1.5,
+      threadLen: 22,
+      tipLen: 5,
+      runout: 0.8,
       flutes: 3,
-      fluteWidth: 0.52,
-      helix: 0.05,
-      shankR: 4.1,
-      shankLen: 31,
-      driveLen: 9,
-      segY: 280,
-      segA: 104
+      fluteHalf: 0.52,
+      fluteTwist: 0.062,
+      fluteDepth: 0.2,
+      fluteOffset: 1.6,
+      shankR: 4,
+      shankLen: 40,
+      neckLen: 2,
+      driveHalf: 3.25,
+      driveLen: 10,
+      rowsPerTurn: 26,
+      segA: 112,
+      finish: 'gold',
+      shankTint: 'titan',
+      mark: ['M10×1.5  H3', 'IS  HSCO  YFK'],
+      markLen: 11,
+      markFont: 58,
+      grainMap: grain,
+      driveGrain: driveGrain
     });
-    side.group.position.set(31, -side.total / 2 + 16, -4);
-    side.group.rotation.set(0.1, 0.7, -0.22);
-    side.group.scale.setScalar(0.86);
+    side.group.position.set(30, -side.total / 2 - 4, -30);
+    side.group.rotation.set(0.1, 0.62, -0.34);
     pivot.add(side.group);
 
-    /* centre the content on the origin so it spins in place */
+    /* centre the group so it turns in place */
     var box = new THREE.Box3().setFromObject(pivot);
     var centre = box.getCenter(new THREE.Vector3());
     pivot.position.sub(centre);
 
     /* metal dust / cutting particles */
-    var COUNT = 170;
+    var COUNT = 150;
     var pPos = new Float32Array(COUNT * 3);
     var pSeed = new Float32Array(COUNT);
     for (var i = 0; i < COUNT; i++) {
       pPos[i * 3] = (Math.random() - 0.5) * 190;
-      pPos[i * 3 + 1] = (Math.random() - 0.5) * 210;
-      pPos[i * 3 + 2] = (Math.random() - 0.5) * 130;
+      pPos[i * 3 + 1] = (Math.random() - 0.5) * 230;
+      pPos[i * 3 + 2] = (Math.random() - 0.5) * 150;
       pSeed[i] = Math.random() * TAU;
     }
     var pGeo = new THREE.BufferGeometry();
     pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
     var pMat = new THREE.PointsMaterial({
       color: 0xffc0a4,
-      size: 1.5,
+      size: 1.3,
       sizeAttenuation: true,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.5,
       depthWrite: false,
       blending: THREE.AdditiveBlending
     });
     var dust = new THREE.Points(pGeo, pMat);
     scene.add(dust);
 
-    /* camera framing */
+    /* camera framing: whole tap, tip to square drive, with breathing room */
+    var framed = { sizeY: 1, radiusXZ: 1, centre: null };
+
+    function measure() {
+      var b = new THREE.Box3().setFromObject(pivot);
+      var size = b.getSize(new THREE.Vector3());
+      var c = b.getCenter(new THREE.Vector3());
+      framed.sizeY = size.y;
+      /* the pivot spins about Y, so what must fit horizontally is the largest
+         distance of any bounding-box corner from that axis */
+      var rx = Math.max(Math.abs(b.max.x), Math.abs(b.min.x));
+      var rz = Math.max(Math.abs(b.max.z), Math.abs(b.min.z));
+      framed.radiusXZ = Math.hypot(rx, rz);
+      framed.centre = c;
+      diag.heroBox = {
+        size: [Math.round(size.x), Math.round(size.y), Math.round(size.z)],
+        centre: [Math.round(c.x), Math.round(c.y), Math.round(c.z)]
+      };
+    }
+
     function fit() {
-      var box = new THREE.Box3().setFromObject(model);
-      var size = box.getSize(new THREE.Vector3());
-      var centre = box.getCenter(new THREE.Vector3());
+      if (!framed.centre) measure();
       var vFov = (camera.fov * Math.PI) / 180;
       var hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
-      var distV = size.y / 2 / Math.tan(vFov / 2);
-      var distH = Math.max(size.x, size.z) / 2 / Math.tan(hFov / 2);
-      var dist = Math.max(distV, distH) * 1.3;
-      camera.position.set(centre.x, centre.y, centre.z + dist);
-      camera.lookAt(centre);
-      camera.near = Math.max(1, dist * 0.15);
+      var distV = (framed.sizeY / 2) / Math.tan(vFov / 2);
+      var distH = framed.radiusXZ / Math.tan(hFov / 2);
+      var dist = Math.max(distV, distH) * 1.1;
+      camera.position.set(0, framed.centre.y + framed.sizeY * 0.015, dist);
+      camera.lookAt(0, framed.centre.y, 0);
+      camera.near = Math.max(1, dist * 0.08);
       camera.far = dist * 4;
       camera.updateProjectionMatrix();
-      diag.heroCam = { dist: Math.round(dist), size: size.toArray().map(function (n) { return Math.round(n); }) };
+      diag.heroCam = {
+        dist: Math.round(dist),
+        aspect: +camera.aspect.toFixed(2),
+        size: [Math.round(framed.sizeY), Math.round(framed.radiusXZ)]
+      };
     }
 
     function resize() {
@@ -548,7 +896,7 @@
     }
 
     /* pointer: parallax + drag spin */
-    var spin = 0;
+    var spin = 0.35;
     var vel = 0;
     var dragging = false;
     var lastX = 0;
@@ -582,7 +930,7 @@
       px = ((e.clientX - r.left) / r.width) * 2 - 1;
       py = ((e.clientY - r.top) / r.height) * 2 - 1;
       if (dragging) {
-        vel += (e.clientX - lastX) * 0.0026;
+        vel += (e.clientX - lastX) * 0.0024;
         lastX = e.clientX;
         hintOff();
       }
@@ -599,7 +947,6 @@
     });
 
     var active = false;
-    var t0 = performance.now();
 
     addTick(function (dt) {
       if (!active) return;
@@ -608,11 +955,11 @@
       if (!dragging) {
         vel *= 0.94;
         spin += vel;
-        if (!REDUCED) spin += dt * 0.22;
+        if (!REDUCED) spin += dt * 0.17;
       }
 
-      var targetTiltX = -0.06 - py * 0.12;
-      var targetTiltY = px * 0.26;
+      var targetTiltX = -0.05 - py * 0.1;
+      var targetTiltY = px * 0.24;
       tiltX += (targetTiltX - tiltX) * Math.min(1, dt * 4);
       tiltY += (targetTiltY - tiltY) * Math.min(1, dt * 4);
 
@@ -621,10 +968,10 @@
 
       if (!REDUCED) {
         var arr = pGeo.attributes.position.array;
-        for (var i = 0; i < COUNT; i++) {
-          arr[i * 3 + 1] += dt * (1.2 + (i % 5) * 0.5);
-          arr[i * 3] += Math.sin(now * 0.0004 + pSeed[i]) * dt * 2.2;
-          if (arr[i * 3 + 1] > 105) arr[i * 3 + 1] = -105;
+        for (var i2 = 0; i2 < COUNT; i2++) {
+          arr[i2 * 3 + 1] += dt * (1.1 + (i2 % 5) * 0.45);
+          arr[i2 * 3] += Math.sin(now * 0.0004 + pSeed[i2]) * dt * 2.0;
+          if (arr[i2 * 3 + 1] > 118) arr[i2 * 3 + 1] = -118;
         }
         pGeo.attributes.position.needsUpdate = true;
       }
@@ -646,6 +993,15 @@
     });
 
     resize();
+    measure();
+    fit();
+
+    diag.heroBuild = {
+      main: { total: Math.round(main.total), thread: main.threadLen },
+      side: { total: Math.round(side.total), thread: side.threadLen },
+      verts: (main.group.children[0].geometry.attributes.position.count || 0) +
+        (side.group.children[0].geometry.attributes.position.count || 0)
+    };
 
     return {
       setActive: function (v) {
@@ -666,17 +1022,18 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMappingExposure = 1.05;
 
     var scene = new THREE.Scene();
     scene.environment = studioEnv(THREE, {
-      top: '#1c1411',
-      mid: '#090606',
+      top: '#241a17',
+      mid: '#100909',
+      low: '#060303',
       bottom: '#030202'
     });
-    scene.environmentIntensity = 1.15;
+    if ('environmentIntensity' in scene) scene.environmentIntensity = 1.2;
 
-    var camera = new THREE.PerspectiveCamera(34, 1, 1, 6000);
+    var camera = new THREE.PerspectiveCamera(32, 1, 1, 6000);
     var controls = new OrbitControls(camera, canvas);
     controls.enableDamping = true;
     controls.dampingFactor = 0.075;
@@ -689,45 +1046,54 @@
     controls.maxPolarAngle = 2.25;
     canvas.style.touchAction = 'pan-y';
 
-    var key = new THREE.DirectionalLight(0xfff3e8, 3.0);
-    key.position.set(-50, 100, 70);
+    var key = new THREE.DirectionalLight(0xfff3e8, 3.1);
+    key.position.set(-70, 110, 90);
     scene.add(key);
 
-    var rim = new THREE.DirectionalLight(0xff5a2f, 2.6);
-    rim.position.set(90, 40, -70);
+    var rim = new THREE.DirectionalLight(0xff5a2f, 2.4);
+    rim.position.set(100, 50, -90);
     scene.add(rim);
 
-    var fill = new THREE.DirectionalLight(0x9fdcff, 1.05);
-    fill.position.set(70, -30, 80);
-    scene.add(fill);
+    var cool = new THREE.DirectionalLight(0x9fd4ff, 2.2);
+    cool.position.set(-40, -60, 110);
+    scene.add(cool);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.34));
+    var sideLight = new THREE.DirectionalLight(0xdfeaff, 1.5);
+    sideLight.position.set(120, 10, 30);
+    scene.add(sideLight);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.3));
+    scene.add(new THREE.HemisphereLight(0xa8c6e8, 0x1a0c0b, 0.8));
 
     /* materials */
     var plateMat = new THREE.MeshPhysicalMaterial({
       color: 0x9dc4dd,
-      metalness: 0.25,
-      roughness: 0.26,
+      metalness: 0.22,
+      roughness: 0.24,
       transparent: true,
-      opacity: 0.31,
+      opacity: 0.24,
       depthWrite: false,
       side: THREE.FrontSide,
       envMapIntensity: 1.05,
       clearcoat: 0.7,
       clearcoatRoughness: 0.25
     });
-    var edgeMat = new THREE.LineBasicMaterial({ color: 0xa8c0d4, transparent: true, opacity: 0.3 });
-    var tapMat = new THREE.MeshStandardMaterial({
-      color: 0xa6b7c7,
-      metalness: 1,
-      roughness: 0.3,
-      envMapIntensity: 1.3
-    });
-    var tapMatB = new THREE.MeshStandardMaterial({
-      color: 0x93a3b2,
-      metalness: 1,
+    var edgeMat = new THREE.LineBasicMaterial({ color: 0xbcd4e8, transparent: true, opacity: 0.34 });
+    var blackOxide = new THREE.MeshPhysicalMaterial({
+      color: 0x3a4048,
+      metalness: 0.94,
       roughness: 0.36,
-      envMapIntensity: 1.2
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.3,
+      envMapIntensity: 1.35
+    });
+    var blackOxideB = new THREE.MeshPhysicalMaterial({
+      color: 0x363b42,
+      metalness: 0.94,
+      roughness: 0.4,
+      clearcoat: 0.3,
+      clearcoatRoughness: 0.32,
+      envMapIntensity: 1.3
     });
     var chipMat = new THREE.MeshStandardMaterial({
       color: 0xe4edf6,
@@ -736,6 +1102,9 @@
       emissive: 0x2b333d,
       emissiveIntensity: 1
     });
+    var grain = streakTexture(THREE, { base: '#8d8d8d', lines: 220 });
+    grain.repeat.set(3, 1);
+    var drillGrain = streakTexture(THREE, { w: 64, h: 256, base: '#b0b0b0', lines: 100 });
 
     var GREEN = 0x35d17a;
     var RED = 0xff3b24;
@@ -785,7 +1154,11 @@
       edges.renderOrder = 4;
       grp.add(edges);
 
-      var rimMat = new THREE.MeshBasicMaterial({ color: rimColor === undefined ? GREEN : rimColor, transparent: true, opacity: 0.9 });
+      var rimMat = new THREE.MeshBasicMaterial({
+        color: rimColor === undefined ? GREEN : rimColor,
+        transparent: true,
+        opacity: 0.9
+      });
       var rimGeo = new THREE.TorusGeometry(holeR + 0.12, 0.2, 6, 72);
       var rimTop = new THREE.Mesh(rimGeo, rimMat);
       rimTop.rotation.x = -Math.PI / 2;
@@ -804,48 +1177,69 @@
 
     /* workpiece: 58 x 44 mm plates */
     var UPPER_HOLE = 4.0;
-    var LOWER_HOLE = 3.9;
+    var LOWER_HOLE = 3.85;
 
     /* tap configurations (mm) */
     var LN_CFG = {
-      threadR: 3.6,
-      coreR: 3.1,
-      threadLen: 22,
-      pitch: 1.5,
-      tipLen: 3.2,
+      threadR: 3.55,
+      coreR: 2.98,
+      pitch: 1.1,
+      threadLen: 19,
+      tipLen: 3.6,
+      runout: 0.6,
       flutes: 3,
-      fluteWidth: 0.72,
-      helix: 0.08,
-      neckR: 2.1,
-      neckLen: 23,
-      shankR: 5.0,
-      shankLen: 19,
-      driveLen: 9,
-      segY: 240,
-      segA: 96
+      fluteHalf: 0.46,
+      fluteTwist: 0.06,
+      fluteDepth: 0.2,
+      shankR: 4.75,
+      shankLen: 17,
+      neckR: 1.92,
+      neckLen: 26,
+      driveHalf: 3.8,
+      driveLen: 8,
+      rowsPerTurn: 22,
+      segA: 96,
+      finish: 'oxide',
+      shankTint: 'steel',
+      mark: ['LNJET', 'M6  IS'],
+      markLen: 7,
+      markFont: 52,
+      cutMat: blackOxide,
+      grainMap: grain,
+      driveMat: null
     };
     var LONG_CFG = {
-      threadR: 3.6,
-      coreR: 3.1,
-      threadLen: 22,
-      pitch: 1.5,
-      tipLen: 3.2,
+      threadR: 3.55,
+      coreR: 2.98,
+      pitch: 1.1,
+      threadLen: 19,
+      tipLen: 3.6,
+      runout: 0.6,
       flutes: 3,
-      fluteWidth: 0.72,
-      helix: 0.08,
-      neckR: 0,
-      neckLen: 0,
-      shankR: 5.0,
-      shankLen: 50,
-      driveLen: 9,
-      segY: 240,
-      segA: 96
+      fluteHalf: 0.5,
+      fluteTwist: 0.075,
+      fluteDepth: 0.24,
+      shankR: 4.75,
+      shankLen: 46,
+      neckLen: 1.6,
+      driveHalf: 3.8,
+      driveLen: 8,
+      rowsPerTurn: 22,
+      segA: 96,
+      finish: 'oxide',
+      shankTint: 'steel',
+      mark: ['LONG', 'M6  IS'],
+      markLen: 7,
+      markFont: 52,
+      cutMat: blackOxideB,
+      grainMap: grain,
+      driveMat: null
     };
 
     /* plate 1 top face y=+3 / plate 2 top face y=-25, bottom y=-37 */
     var TIMING = {
-      lnjet: { start: 52, end: -38.6, dur: 3.4 },
-      long: { start: 58, end: -19, dur: 2.7 }
+      lnjet: { start: 50, end: -38.4, dur: 3.4 },
+      long: { start: 56, end: -18.0, dur: 2.7 }
     };
 
     function makeChips(n) {
@@ -886,7 +1280,7 @@
       lower.grp.position.y = -31;
       group.add(lower.grp);
 
-      var cfg = Object.assign({ material: kind === 'lnjet' ? tapMat : tapMatB }, kind === 'lnjet' ? LN_CFG : LONG_CFG);
+      var cfg = Object.assign({}, kind === 'lnjet' ? LN_CFG : LONG_CFG, { driveGrain: drillGrain });
       var tap = buildTap(THREE, cfg);
       tap.group.position.y = TIMING[kind].start;
       group.add(tap.group);
@@ -896,18 +1290,18 @@
 
       var labels = new THREE.Group();
       var labUpper = labelSprite(THREE, '상부 홀 (좁음)', '#5ec8ff');
-      labUpper.position.set(-34, 1, 0);
+      labUpper.position.set(-32, 2.6, 0);
       labels.add(labUpper);
       var labLower = labelSprite(THREE, '하부 홀 (깊음)', '#3ddc86');
-      labLower.position.set(-34, -30, 0);
+      labLower.position.set(-32, -28.4, 0);
       labels.add(labLower);
       var warn = labelSprite(THREE, '샹크 간섭 ✕', '#ff4a2c');
-      warn.position.set(15, 9, 0);
+      warn.position.set(16, 8, 0);
       warn.visible = false;
       labels.add(warn);
       group.add(labels);
 
-      var asm = {
+      return {
         kind: kind,
         group: group,
         tap: tap,
@@ -918,7 +1312,6 @@
         warn: warn,
         state: { phase: 'idle', t: 0, done: false }
       };
-      return asm;
     }
 
     var lnjet = makeAssembly('lnjet');
@@ -938,14 +1331,12 @@
     var mode = 'lnjet';
     var userMoved = false;
     var playing = true;
-    var clockT = 0;
-    var visible = true;
 
     function easeInOut(p) {
       return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
     }
 
-    function fit(expand) {
+    function fit() {
       var box = new THREE.Box3();
       var any = false;
       [lnjet, longTap].forEach(function (a) {
@@ -968,8 +1359,8 @@
       var diagXZ = Math.hypot(size.x, size.z);
       var distV = size.y / 2 / Math.tan(vFov / 2);
       var distH = diagXZ / 2 / Math.tan(hFov / 2);
-      var dist = Math.max(distV, distH) * 1.12;
-      var dir = new THREE.Vector3(0.5, 0.5, 1).normalize();
+      var dist = Math.max(distV, distH) * 1.1;
+      var dir = new THREE.Vector3(0.48, 0.42, 1).normalize();
       controls.target.copy(centre);
       camera.position.copy(centre).add(dir.multiplyScalar(dist));
       controls.minDistance = dist * 0.45;
@@ -1040,7 +1431,6 @@
     }
 
     function replay() {
-      clockT = 0;
       playing = true;
       resetAssembly(lnjet);
       resetAssembly(longTap);
@@ -1142,11 +1532,10 @@
       }
     }
 
-    var t0 = performance.now();
+    var visible = true;
 
     addTick(function (dt) {
       if (!visible) return;
-      clockT += dt;
 
       if (playing) {
         if (lnjet.group.visible) stepAssembly(lnjet, dt);
@@ -1156,12 +1545,10 @@
       controls.update();
       renderer.render(scene, camera);
       diag.frames.lnjet++;
-      if (diag.frames.lnjet % 90 === 0) {
+      if (diag.frames.lnjet % 120 === 0) {
         diag.lnjetDbg = {
           cam: camera.position.toArray().map(function (n) { return +n.toFixed(1); }),
           tgt: controls.target.toArray().map(function (n) { return +n.toFixed(1); }),
-          near: +camera.near.toFixed(1),
-          far: +camera.far.toFixed(1),
           tapY: +lnjet.tap.group.position.y.toFixed(1),
           phase: lnjet.state.phase,
           buf: renderer.domElement.width + 'x' + renderer.domElement.height
@@ -1202,7 +1589,6 @@
       bReplay.addEventListener('click', function () {
         resetAssembly(lnjet);
         resetAssembly(longTap);
-        clockT = 0;
         playing = true;
         setStatus('진입 중… 탭이 하부 홀로 내려갑니다', '');
       });
