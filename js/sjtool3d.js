@@ -192,7 +192,7 @@
 
     for (var i = 0; i <= segY; i++) {
       var y = (threadLen * i) / segY;
-      var taper = y < tipLen ? 0.16 + 0.84 * Math.pow(y / tipLen, 0.85) : 1;
+      var taper = y < tipLen ? 0.26 + 0.74 * Math.pow(y / tipLen, 0.9) : 1;
       for (var j = 0; j <= segA; j++) {
         var phi = (TAU * (j % segA)) / segA;
 
@@ -213,7 +213,7 @@
           }
           if (dmin < fluteWidth) {
             var m = Math.cos((dmin / fluteWidth) * Math.PI * 0.5);
-            r -= coreR * 0.99 * m * m;
+            r -= coreR * 0.62 * m * m;
           }
         }
 
@@ -404,18 +404,18 @@
       material: cobalt,
       driveMaterial: dark,
       threadR: 4.6,
-      coreR: 3.55,
-      threadLen: 38,
-      pitch: 1.9,
-      tipLen: 4.2,
+      coreR: 3.9,
+      threadLen: 40,
+      pitch: 1.45,
+      tipLen: 3.2,
       flutes: 3,
-      fluteWidth: 0.68,
-      helix: 0.085,
+      fluteWidth: 0.5,
+      helix: 0.05,
       shankR: 5.6,
-      shankLen: 46,
+      shankLen: 44,
       driveLen: 11,
-      segY: 320,
-      segA: 112
+      segY: 380,
+      segA: 128
     });
     main.group.position.set(-2, -main.total / 2, 0);
     main.group.rotation.z = 0.13;
@@ -425,20 +425,20 @@
       material: gold,
       driveMaterial: dark,
       threadR: 3.3,
-      coreR: 2.55,
-      threadLen: 27,
-      pitch: 1.5,
-      tipLen: 3,
+      coreR: 2.8,
+      threadLen: 29,
+      pitch: 1.15,
+      tipLen: 2.6,
       flutes: 3,
-      fluteWidth: 0.7,
-      helix: 0.085,
+      fluteWidth: 0.52,
+      helix: 0.05,
       shankR: 4.1,
-      shankLen: 33,
+      shankLen: 31,
       driveLen: 9,
-      segY: 220,
-      segA: 96
+      segY: 280,
+      segA: 104
     });
-    side.group.position.set(30, -side.total / 2 + 14, -26);
+    side.group.position.set(23, -side.total / 2 + 13, -17);
     side.group.rotation.set(0.1, 0.7, -0.22);
     side.group.scale.setScalar(0.94);
     pivot.add(side.group);
@@ -474,15 +474,20 @@
 
     /* camera framing */
     function fit() {
-      var sphere = new THREE.Box3().setFromObject(model).getBoundingSphere(new THREE.Sphere());
+      var box = new THREE.Box3().setFromObject(model);
+      var size = box.getSize(new THREE.Vector3());
+      var centre = box.getCenter(new THREE.Vector3());
       var vFov = (camera.fov * Math.PI) / 180;
       var hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
-      var dist = (sphere.radius / Math.sin(Math.min(vFov, hFov) / 2)) * 1.08;
-      camera.position.set(0, 0, dist);
-      camera.lookAt(0, 0, 0);
-      camera.near = Math.max(1, dist * 0.2);
+      var distV = size.y / 2 / Math.tan(vFov / 2);
+      var distH = Math.max(size.x, size.z) / 2 / Math.tan(hFov / 2);
+      var dist = Math.max(distV, distH) * 1.04;
+      camera.position.set(centre.x, centre.y, centre.z + dist);
+      camera.lookAt(centre);
+      camera.near = Math.max(1, dist * 0.15);
       camera.far = dist * 4;
       camera.updateProjectionMatrix();
+      diag.heroCam = { dist: Math.round(dist), size: size.toArray().map(function (n) { return Math.round(n); }) };
     }
 
     function resize() {
@@ -890,19 +895,28 @@
         any = true;
       });
       if (!any) return;
-      var sphere = box.getBoundingSphere(new THREE.Sphere());
+      var size = box.getSize(new THREE.Vector3());
+      var centre = box.getCenter(new THREE.Vector3());
       var vFov = (camera.fov * Math.PI) / 180;
       var hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
-      var dist = (sphere.radius / Math.sin(Math.min(vFov, hFov) / 2)) * 1.12;
+      var diagXZ = Math.hypot(size.x, size.z);
+      var distV = size.y / 2 / Math.tan(vFov / 2);
+      var distH = diagXZ / 2 / Math.tan(hFov / 2);
+      var dist = Math.max(distV, distH) * 1.12;
       var dir = new THREE.Vector3(0.52, 0.24, 1).normalize();
-      controls.target.copy(sphere.center);
-      camera.position.copy(sphere.center).add(dir.multiplyScalar(dist));
-      controls.minDistance = sphere.radius * 0.7;
-      controls.maxDistance = sphere.radius * 5.5;
-      camera.near = Math.max(1, dist * 0.15);
-      camera.far = dist * 6;
+      controls.target.copy(centre);
+      camera.position.copy(centre).add(dir.multiplyScalar(dist));
+      controls.minDistance = dist * 0.45;
+      controls.maxDistance = dist * 3.2;
+      camera.near = Math.max(0.5, dist * 0.1);
+      camera.far = dist * 8;
       camera.updateProjectionMatrix();
       controls.update();
+      diag.lnjetCam = {
+        dist: Math.round(dist),
+        size: size.toArray().map(function (n) { return Math.round(n); }),
+        centre: centre.toArray().map(function (n) { return Math.round(n); })
+      };
     }
 
     function layout(next) {
@@ -1073,6 +1087,17 @@
       controls.update();
       renderer.render(scene, camera);
       diag.frames.lnjet++;
+      if (diag.frames.lnjet % 90 === 0) {
+        diag.lnjetDbg = {
+          cam: camera.position.toArray().map(function (n) { return +n.toFixed(1); }),
+          tgt: controls.target.toArray().map(function (n) { return +n.toFixed(1); }),
+          near: +camera.near.toFixed(1),
+          far: +camera.far.toFixed(1),
+          tapY: +lnjet.tap.group.position.y.toFixed(1),
+          phase: lnjet.state.phase,
+          buf: renderer.domElement.width + 'x' + renderer.domElement.height
+        };
+      }
     });
 
     function resize() {
