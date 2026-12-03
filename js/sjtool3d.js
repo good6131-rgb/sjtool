@@ -1,5 +1,5 @@
 /*!
- * sjtool.kr — Three.js 3D (세진무역상사) · v12
+ * sjtool.kr — Three.js 3D (세진무역상사) · v13
  *
  *  1) Hero showcase : procedural ISHIHASHI JET point taps modelled from the
  *     catalogue photos — 60° ground thread with a flat crest, shallow JET
@@ -1672,7 +1672,19 @@
 
     return {
       setMode: layout,
-      replay: replay
+      replay: replay,
+      setActive: function (v) {
+        v = !!v;
+        if (v === visible) {
+          if (v) resize();
+          return;
+        }
+        visible = v;
+        if (v) {
+          resize();
+          replay();
+        }
+      }
     };
   }
 
@@ -1681,70 +1693,133 @@
    * ------------------------------------------------------------------ */
 
   var heroHost = document.getElementById('hero3d');
-  var lnjetHost = document.getElementById('lnjetViewer');
+  var heroPoster = document.getElementById('heroPoster');
+  var heroHint = document.getElementById('heroHint');
   var showcase = document.querySelector('.hero-showcase');
   var scSwitch = document.getElementById('scSwitch');
-  var heroPoster = document.getElementById('heroPoster');
-  var heroApi = null;
+  var lnjetHost = document.getElementById('lnjetViewer');
+  var lnjetFallback = document.getElementById('lnjetFallback');
+  var lnjSwitch = document.getElementById('lnjSwitch');
+  var lnjToolbar = document.getElementById('lnjToolbar');
 
-  function setHeroView(view) {
-    if (view === '3d' && !heroApi) view = 'poster';
-    if (scSwitch) {
-      var btns = scSwitch.querySelectorAll('[data-view]');
-      for (var i = 0; i < btns.length; i++) {
-        var on = btns[i].getAttribute('data-view') === view;
-        btns[i].classList.toggle('is-on', on);
-        btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
-      }
+  var heroApi = null;
+  var heroLoading = false;
+  var lnjetApi = null;
+  var lnjetLoading = false;
+
+  var HINT_READY = '드래그해서 돌려 보세요';
+  var HINT_LOADING = '3D 모델 준비 중…';
+
+  function markSwitch(sw, view) {
+    if (!sw) return;
+    var btns = sw.querySelectorAll('[data-view]');
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute('data-view') === view;
+      btns[i].classList.toggle('is-on', on);
+      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
     }
-    if (heroHost) heroHost.hidden = view !== '3d';
-    if (heroPoster) heroPoster.hidden = view === '3d';
-    if (heroApi) heroApi.setActive(view === '3d');
-    if (showcase) showcase.classList.toggle('is-3d', view === '3d');
+  }
+
+  /* ---- hero showcase: the real catalogue poster shows first; the Three.js
+     model is only built when the visitor asks for it by tapping "3D 뷰" ---- */
+  function showHero(view) {
+    var is3d = view === '3d' && !!heroApi;
+    if (heroHost) heroHost.hidden = !is3d;
+    if (heroPoster) heroPoster.hidden = is3d;
+    if (showcase) showcase.classList.toggle('is-3d', is3d);
+    markSwitch(scSwitch, is3d ? '3d' : 'poster');
+    if (heroApi) heroApi.setActive(is3d);
+  }
+
+  function bootHero() {
+    if (heroApi) {
+      showHero('3d');
+      return;
+    }
+    if (heroLoading || !heroHost) return;
+    heroLoading = true;
+    /* show the stage while the module and the model are being built */
+    if (heroHost) heroHost.hidden = false;
+    if (heroPoster) heroPoster.hidden = true;
+    if (showcase) showcase.classList.add('is-3d');
+    markSwitch(scSwitch, '3d');
+    if (heroHint) heroHint.textContent = HINT_LOADING;
+    loadThree()
+      .then(function (THREE) {
+        heroApi = createHero(THREE, heroHost);
+        diag.hero = true;
+        heroLoading = false;
+        if (heroHint) heroHint.textContent = HINT_READY;
+        if (showcase) showcase.classList.add('is-ready');
+        showHero('3d');
+      })
+      .catch(function (e) {
+        diag.errors.push('hero-init: ' + (e && e.message ? e.message : e));
+        heroLoading = false;
+        heroApi = null;
+        if (heroHint) heroHint.textContent = HINT_READY;
+        showHero('poster');
+      });
   }
 
   if (scSwitch) {
     scSwitch.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('[data-view]') : null;
-      if (b) setHeroView(b.getAttribute('data-view'));
+      if (!b) return;
+      if (b.getAttribute('data-view') === '3d') bootHero();
+      else showHero('poster');
     });
   }
 
-  if (heroHost) {
-    /* The hero is always at the top of the page: boot it right away instead of
-       waiting for an IntersectionObserver (which can stay silent inside an
-       iframe or a pre-rendering browser). */
-    loadThree()
-      .then(function (THREE) {
-        heroApi = createHero(THREE, heroHost);
-        diag.hero = true;
-        if (scSwitch) scSwitch.hidden = false;
-        setHeroView('3d');
-        if (showcase) showcase.classList.add('is-ready');
+  /* default view: poster (the markup already starts that way) */
+  showHero('poster');
+
+  /* ---- LNJET card: the filmed comparison GIF shows first; the principle
+     viewer is built only when "3D 보기" is tapped ---- */
+  function showLnjet(view) {
+    var is3d = view === '3d' && !!lnjetApi;
+    if (lnjetHost) lnjetHost.hidden = !is3d;
+    if (lnjetFallback) lnjetFallback.hidden = is3d;
+    if (lnjToolbar) lnjToolbar.hidden = !is3d;
+    markSwitch(lnjSwitch, is3d ? '3d' : 'gif');
+    if (lnjetApi) lnjetApi.setActive(is3d);
+  }
+
+  function bootLnjet() {
+    if (lnjetApi) {
+      showLnjet('3d');
+      return;
+    }
+    if (lnjetLoading || !lnjetHost) return;
+    lnjetLoading = true;
+    if (lnjetHost) lnjetHost.hidden = false;
+    if (lnjetFallback) lnjetFallback.hidden = true;
+    if (lnjToolbar) lnjToolbar.hidden = false;
+    markSwitch(lnjSwitch, '3d');
+    Promise.all([loadThree(), import('three/addons/controls/OrbitControls.js')])
+      .then(function (res) {
+        lnjetApi = createLnjet(res[0], res[1].OrbitControls, lnjetHost);
+        diag.lnjet = true;
+        lnjetLoading = false;
+        showLnjet('3d');
       })
       .catch(function (e) {
-        diag.errors.push('hero-init: ' + (e && e.message ? e.message : e));
-        if (scSwitch) scSwitch.hidden = true;
-        if (heroHost) heroHost.hidden = true;
-        if (heroPoster) heroPoster.hidden = false;
+        diag.errors.push('lnjet-init: ' + (e && e.message ? e.message : e));
+        lnjetLoading = false;
+        lnjetApi = null;
+        showLnjet('gif');
       });
   }
 
-  if (lnjetHost) {
-    onceVisible(document.getElementById('lnjet') || lnjetHost, function () {
-      Promise.all([loadThree(), import('three/addons/controls/OrbitControls.js')])
-        .then(function (res) {
-          createLnjet(res[0], res[1].OrbitControls, lnjetHost);
-          diag.lnjet = true;
-        })
-        .catch(function (e) {
-          diag.errors.push('lnjet-init: ' + (e && e.message ? e.message : e));
-          lnjetHost.hidden = true;
-          var fb = document.getElementById('lnjetFallback');
-          if (fb) fb.hidden = false;
-          var tb = document.getElementById('lnjToolbar');
-          if (tb) tb.hidden = true;
-        });
+  if (lnjSwitch) {
+    lnjSwitch.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-view]') : null;
+      if (!b) return;
+      if (b.getAttribute('data-view') === '3d') bootLnjet();
+      else showLnjet('gif');
     });
   }
+
+  /* default view: the comparison GIF */
+  showLnjet('gif');
 })();

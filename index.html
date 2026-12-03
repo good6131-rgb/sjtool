@@ -746,6 +746,11 @@
     .lnj-legend i.bad { background: #ff4426; box-shadow: 0 0 8px rgba(255,68,38,0.8); }
     .lnj-legend i.good { background: #35d17a; box-shadow: 0 0 8px rgba(53,209,122,0.7); }
     .lnj-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+    .hf-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+    .hf-controls .lnj-toolbar { margin: 0; }
+    .hf-controls .sc-switch { order: 0; flex: 0 1 auto; }
+    .hf-controls .sc-switch .sc-tab { flex: 0 1 auto; padding: 5px 10px; }
+    .no-webgl .sc-switch { display: none; }
     .seg { display: inline-flex; gap: 3px; padding: 3px; border-radius: 999px; background: #f7eeee; border: 1px solid #eedcdc; }
     .seg-btn {
       appearance: none; border: 0; background: transparent; font: inherit; cursor: pointer;
@@ -912,9 +917,9 @@
       <figure class="hero-showcase">
         <div class="sc-head">
           <span class="sc-kicker">ISHIHASHI SEIKO</span>
-          <div class="sc-switch" id="scSwitch" hidden>
-            <button type="button" class="sc-tab is-on" data-view="3d" aria-pressed="true">3D 뷰</button>
-            <button type="button" class="sc-tab" data-view="poster" aria-pressed="false">제품 포스터</button>
+          <div class="sc-switch" id="scSwitch" role="group" aria-label="쇼케이스 보기 전환">
+            <button type="button" class="sc-tab is-on" data-view="poster" aria-pressed="true">제품 포스터</button>
+            <button type="button" class="sc-tab" data-view="3d" aria-pressed="false">3D 뷰</button>
           </div>
           <span class="sc-tag">HSCO-42</span>
         </div>
@@ -945,6 +950,25 @@
           </div>
           <h2 class="hf-title">좁은 상부 홀 통과 · 깊은 하부 홀까지 간섭 없이 <span class="hl">칩 하방 배출</span></h2>
 
+          <div class="hf-controls">
+            <div class="sc-switch" id="lnjSwitch" role="group" aria-label="롱넥탭 보기 전환">
+              <button type="button" class="sc-tab is-on" data-view="gif" aria-pressed="true">비교 GIF</button>
+              <button type="button" class="sc-tab" data-view="3d" aria-pressed="false">3D 보기</button>
+            </div>
+            <div class="lnj-toolbar" id="lnjToolbar" hidden>
+              <div class="seg" role="group" aria-label="비교 모드">
+                <button type="button" class="seg-btn is-on" id="lnjModeLnjet" data-mode="lnjet" aria-pressed="true">이시하시 롱넥 (LNJET)</button>
+                <button type="button" class="seg-btn" id="lnjModeLong" data-mode="long" aria-pressed="false">일반 롱생크</button>
+                <button type="button" class="seg-btn" id="lnjModeCompare" data-mode="compare" aria-pressed="false">나란히 비교</button>
+              </div>
+              <button type="button" class="lnj-replay" id="lnjReplay">↻ 다시 재생</button>
+            </div>
+          </div>
+
+          <figure class="hf-shot" id="lnjetFallback">
+            <img src="long-neck-comparison.gif" width="1000" height="675" loading="lazy" decoding="async" alt="일반 롱생크 탭은 상부 홀에 걸리는 반면, 이시하시 롱넥 탭은 가는 네크로 깊은 하부 홀까지 간섭 없이 통과해 칩을 아래로 배출하는 원리 비교" />
+          </figure>
+
           <div class="hf-viewer" id="lnjetViewer" hidden>
             <canvas id="lnjetCanvas" role="img" aria-label="롱넥탭 원리 3D 뷰어 — 좁은 상부 홀과 깊은 하부 홀, 샹크 간섭과 칩 하방 배출을 비교하는 모델">롱넥탭 원리 3D 뷰어</canvas>
             <div class="lnj-status" id="lnjStatus"><span>3D 준비 중…</span></div>
@@ -954,19 +978,6 @@
               <span><i class="good"></i>하부 홀 태핑 · 칩 하방 배출</span>
             </div>
           </div>
-
-          <div class="lnj-toolbar" id="lnjToolbar" hidden>
-            <div class="seg" role="group" aria-label="비교 모드">
-              <button type="button" class="seg-btn is-on" id="lnjModeLnjet" data-mode="lnjet" aria-pressed="true">이시하시 롱넥 (LNJET)</button>
-              <button type="button" class="seg-btn" id="lnjModeLong" data-mode="long" aria-pressed="false">일반 롱생크</button>
-              <button type="button" class="seg-btn" id="lnjModeCompare" data-mode="compare" aria-pressed="false">나란히 비교</button>
-            </div>
-            <button type="button" class="lnj-replay" id="lnjReplay">↻ 다시 재생</button>
-          </div>
-
-          <figure class="hf-shot" id="lnjetFallback">
-            <img src="long-neck-comparison.gif" width="1000" height="675" loading="lazy" decoding="async" alt="일반 롱생크 탭은 상부 홀에 걸리는 반면, 이시하시 롱넥 탭은 가는 네크로 깊은 하부 홀까지 간섭 없이 통과해 칩을 아래로 배출하는 원리 비교" />
-          </figure>
           <p class="hf-foot">
             <span><span class="mark bad" aria-hidden="true">✕</span>일반 롱생크 · 상부 홀 간섭</span>
             <span><span class="mark good" aria-hidden="true">✓</span>이시하시 롱넥(LNJET) · 칩 하방 배출</span>
@@ -1572,7 +1583,7 @@
       }
     }
   </script>
-  <script type="module" src="js/sjtool3d.js?v=30"></script>
+  <script type="module" src="js/sjtool3d.js?v=31"></script>
 
 </body>
 </html>
