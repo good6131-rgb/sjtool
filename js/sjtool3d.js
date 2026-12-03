@@ -208,7 +208,7 @@
     tex.colorSpace = THREE.SRGBColorSpace;
     var mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false });
     var sp = new THREE.Sprite(mat);
-    sp.scale.set(21, 5.25, 1);
+    sp.scale.set(18, 4.5, 1);
     sp.renderOrder = 30;
     return sp;
   }
@@ -896,13 +896,13 @@
 
       var labels = new THREE.Group();
       var labUpper = labelSprite(THREE, '상부 홀 (좁음)', '#5ec8ff');
-      labUpper.position.set(-40, 1, 0);
+      labUpper.position.set(-34, 1, 0);
       labels.add(labUpper);
       var labLower = labelSprite(THREE, '하부 홀 (깊음)', '#3ddc86');
-      labLower.position.set(-40, -30, 0);
+      labLower.position.set(-34, -30, 0);
       labels.add(labLower);
       var warn = labelSprite(THREE, '샹크 간섭 ✕', '#ff4a2c');
-      warn.position.set(17, 9, 0);
+      warn.position.set(15, 9, 0);
       warn.visible = false;
       labels.add(warn);
       group.add(labels);
