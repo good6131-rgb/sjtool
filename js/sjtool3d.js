@@ -1297,7 +1297,7 @@
       return { mesh: mesh, items: items, dummy: new THREE.Object3D(), n: n };
     }
 
-    var labelScale = Math.min(1, Math.max(0.58, (host.clientWidth || 520) / 640));
+    var labelScale = Math.min(1, Math.max(0.7, (host.clientWidth || 520) / 640));
 
     function makeAssembly(kind) {
       var group = new THREE.Group();
