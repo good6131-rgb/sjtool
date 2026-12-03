@@ -1355,6 +1355,11 @@
       if (statusSpan) statusSpan.textContent = text;
     }
 
+    function setStatusIfSingle(text, tone) {
+      if (mode === 'compare') return;
+      setStatus(text, tone);
+    }
+
     var mode = 'lnjet';
     var userMoved = false;
     var playing = true;
@@ -1428,6 +1433,7 @@
       controls.autoRotate = !REDUCED;
       fit();
       replay();
+      if (next === 'compare') setStatus('좌 · 이시하시 LNJET 통과 / 우 · 일반 롱생크 간섭', '');
       updateButtons();
     }
 
@@ -1534,13 +1540,13 @@
             st.phase = 'tap';
             st.t = 0;
             a.lower.rimMat.color.setHex(GREEN);
-            setStatus('네크 통과 → 하부 홀 태핑 · 칩 하방 배출', 'ok');
+            setStatusIfSingle('네크 통과 → 하부 홀 태핑 · 칩 하방 배출', 'ok');
           } else {
             st.phase = 'blocked';
             st.t = 0;
             a.upper.rimMat.color.setHex(RED);
             if (a.warn) a.warn.visible = true;
-            setStatus('상부 홀 간섭 — 하부 홀까지 도달하지 못함', 'bad');
+            setStatusIfSingle('상부 홀 간섭 — 하부 홀까지 도달하지 못함', 'bad');
           }
         }
       } else if (st.phase === 'tap') {
