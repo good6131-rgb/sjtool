@@ -141,10 +141,10 @@
     var g = c.getContext('2d');
 
     var sky = g.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, o.top || '#241a16');
-    sky.addColorStop(0.42, o.mid || '#120c0b');
-    sky.addColorStop(0.72, o.low || '#070404');
-    sky.addColorStop(1, o.bottom || '#040303');
+    sky.addColorStop(0, o.top || '#3a2a23');
+    sky.addColorStop(0.34, o.mid || '#171110');
+    sky.addColorStop(0.72, o.low || '#0a0707');
+    sky.addColorStop(1, o.bottom || '#050404');
     g.fillStyle = sky;
     g.fillRect(0, 0, W, H);
 
@@ -170,16 +170,18 @@
     }
 
     /* tall white strip — reads as the long highlight down the shank */
-    box(150, 60, 300, 620, 'rgba(255,255,252,0.98)', 1);
+    box(120, 70, 360, 620, 'rgba(255,255,252,1)', 1);
     /* secondary strip on the other side (thin, cool) */
-    box(1360, 120, 150, 560, 'rgba(214,232,255,0.8)', 0.85);
+    box(1380, 110, 170, 580, 'rgba(220,236,255,0.95)', 0.9);
+    /* broad horizon band: the soft studio bounce on vertical metal */
+    box(0, 300, W, 240, 'rgba(255,244,232,0.55)', 0.9);
     /* overhead warm fill */
-    box(700, 30, 520, 210, 'rgba(255,226,198,0.72)', 0.9);
+    box(660, 20, 560, 230, 'rgba(255,228,200,0.8)', 0.95);
     /* warm red accent matching the page */
-    box(430, 640, 460, 300, 'rgba(239,67,35,0.62)', 0.9);
-    box(1640, 560, 340, 300, 'rgba(255,132,72,0.42)', 0.8);
+    box(400, 640, 480, 300, 'rgba(239,67,35,0.62)', 0.9);
+    box(1660, 560, 340, 300, 'rgba(255,132,72,0.42)', 0.8);
     /* floor bounce */
-    box(200, 880, 1600, 140, 'rgba(255,236,214,0.20)', 0.8);
+    box(200, 900, 1600, 124, 'rgba(255,236,214,0.26)', 0.85);
 
     var tex = new THREE.CanvasTexture(c);
     tex.mapping = THREE.EquirectangularReflectionMapping;
@@ -295,9 +297,9 @@
       g.fillStyle = grd2;
     } else {
       var grd3 = g.createLinearGradient(0, H, 0, 0);
-      grd3.addColorStop(0, '#c8d2dc');
-      grd3.addColorStop(0.5, '#dfe6ec');
-      grd3.addColorStop(1, '#c4cdd6');
+      grd3.addColorStop(0, '#dae2ea');
+      grd3.addColorStop(0.45, '#f2f6fa');
+      grd3.addColorStop(1, '#d6dee6');
       g.fillStyle = grd3;
     }
     g.fillRect(0, 0, W, H);
@@ -345,10 +347,10 @@
    * ------------------------------------------------------------------ */
 
   var FINISH = {
-    bronze: { color: 0x93813f, rough: 0.33, metal: 0.94, clear: 0.18, env: 1.05 },
-    gold: { color: 0xcb9a24, rough: 0.27, metal: 0.95, clear: 0.26, env: 1.15 },
-    oxide: { color: 0x2f343c, rough: 0.42, metal: 0.9, clear: 0.08, env: 0.95 },
-    steel: { color: 0xa9b6c2, rough: 0.26, metal: 1.0, clear: 0.14, env: 1.2 }
+    bronze: { color: 0x7d6b35, rough: 0.38, metal: 0.92, clear: 0.16, env: 1.0 },
+    gold: { color: 0xc09122, rough: 0.31, metal: 0.94, clear: 0.22, env: 1.1 },
+    oxide: { color: 0x3a4048, rough: 0.4, metal: 0.9, clear: 0.12, env: 1.15 },
+    steel: { color: 0xa9b6c2, rough: 0.28, metal: 1.0, clear: 0.14, env: 1.25 }
   };
 
   var TAP_DEFAULTS = {
@@ -359,9 +361,9 @@
     tipLen: 6,
     runout: 0.9,
     flutes: 3,
-    fluteHalf: 0.46,
+    fluteHalf: 0.6,
     fluteTwist: 0.05,
-    fluteDepth: 0.2,
+    fluteDepth: 0.42,
     fluteOffset: 0.7,
     shankR: 6.25,
     shankLen: 58,
@@ -377,8 +379,8 @@
     spin: 0
   };
 
-  /* Radius of the thread at phase t (0..1 of one pitch): a 60° form with a
-     flat crest, eased into a rounded root — like a ground tap. */
+  /* Radius of the thread at phase t (0..1 of one pitch): a 60° ground form
+     with a thin flat crest and a small root fillet. */
   function threadRadiusAt(t, rootR, crestR, crestHalf) {
     var h = crestR - rootR;
     var d = Math.abs(t - 0.5);
@@ -386,9 +388,10 @@
     var k = (d - crestHalf) / (0.5 - crestHalf);
     if (k < 0) k = 0;
     if (k > 1) k = 1;
-    /* near-linear flank with eased crest/root shoulders */
-    var s = k - Math.sin(TAU * k) / TAU;
-    return rootR + h * s;
+    /* straight flank; only the last stretch eases into the root */
+    var e = k > 0.86 ? (k - 0.86) / 0.14 : 0;
+    var s = k - 0.16 * e * e;
+    return crestR - h * s;
   }
 
   function threadGeometry(THREE, o) {
@@ -397,7 +400,7 @@
     var crestR = o.threadR;
     var tlen = o.threadLen;
     var tipLen = Math.min(o.tipLen, tlen * 0.5);
-    var crestHalf = 0.075;
+    var crestHalf = 0.055;
     var fluteBottom = rootR;
     var flutes = o.flutes | 0;
     var rowsPerTurn = o.rowsPerTurn || 24;
@@ -414,9 +417,10 @@
     for (i = 0; i <= rows; i++) {
       var y = (tlen * i) / rows;
 
-      /* chamfered lead: a cone trims the thread crests down to the point */
-      var coneR = 1e9;
-      if (y < tipLen) coneR = 0.95 + (crestR * 0.999 - 0.95) * Math.pow(y / tipLen, 0.82);
+      /* chamfered lead: the whole profile tapers to the point, so the thread
+         crest spirals down the cone like a ground tap */
+      var taper = 1;
+      if (y < tipLen) taper = 0.15 + 0.85 * Math.pow(y / tipLen, 0.72);
 
       /* flutes are a little deeper towards the cutting end */
       var depthNow = o.fluteDepth * (0.8 + 0.45 * (1 - y / tlen));
@@ -441,17 +445,18 @@
             if (d > Math.PI) d = TAU - d;
             var q = d / o.fluteHalf;
             if (q < 1) {
-              var bump = Math.pow(Math.cos(q * Math.PI * 0.5), 1.55);
+              var bump = Math.pow(Math.cos(q * Math.PI * 0.5), 1.15);
               var cut = r - (r - fluteBottom) * bump;
               if (cut < r) r = cut;
             }
           }
         }
 
-        if (r > coneR) r = coneR;
+        /* thread runout into the undercut at the shank end, then the lead taper */
         r = rootR + (r - rootR) * runK;
+        r = r * taper;
+        if (r < 0.06) r = 0.06;
 
-        if (r < 0.05) r = 0.05;
         pos[k3++] = Math.cos(phi) * r;
         pos[k3++] = y;
         pos[k3++] = Math.sin(phi) * r;
@@ -487,18 +492,21 @@
       envMapIntensity: 0.5,
       side: THREE.DoubleSide
     });
-    var ring = new THREE.Mesh(new THREE.RingGeometry(0.44, 0.95, 40, 1), mat);
+    var faceR = o.tipFaceR || 1.2;
+    var holeR = faceR * 0.45;
+
+    var ring = new THREE.Mesh(new THREE.RingGeometry(holeR, faceR, 44, 1), mat);
     ring.rotation.x = Math.PI / 2;
-    ring.position.y = 0.001;
+    ring.position.y = 0.002;
     grp.add(ring);
 
-    var hole = new THREE.Mesh(new THREE.ConeGeometry(0.44, 1.5, 24, 1, true), darkMat);
-    hole.position.y = 0.75;
+    var hole = new THREE.Mesh(new THREE.ConeGeometry(holeR, faceR * 1.6, 24, 1, true), darkMat);
+    hole.position.y = faceR * 0.8;
     grp.add(hole);
 
-    var bottom = new THREE.Mesh(new THREE.CircleGeometry(0.44, 24), darkMat);
+    var bottom = new THREE.Mesh(new THREE.CircleGeometry(holeR, 24), darkMat);
     bottom.rotation.x = -Math.PI / 2;
-    bottom.position.y = 1.5;
+    bottom.position.y = faceR * 1.6;
     grp.add(bottom);
     return grp;
   }
@@ -563,6 +571,7 @@
     thread.name = 'thread';
     group.add(thread);
 
+    o.tipFaceR = o.threadR * 0.152;
     var tip = tipParts(THREE, o, cutMat);
     tip.position.y = 0;
     group.add(tip);
@@ -596,11 +605,11 @@
       new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
         map: shankMap(THREE, o.shankTint),
-        metalness: 1,
-        roughness: 0.17,
-        clearcoat: 0.55,
-        clearcoatRoughness: 0.14,
-        envMapIntensity: 1.55,
+        metalness: 0.94,
+        roughness: 0.3,
+        clearcoat: 0.4,
+        clearcoatRoughness: 0.18,
+        envMapIntensity: 1.45,
         roughnessMap: grain
       });
     shankMat.map.wrapS = THREE.RepeatWrapping;
@@ -652,11 +661,11 @@
     var driveMat =
       o.driveMat ||
       new THREE.MeshPhysicalMaterial({
-        color: 0x232936,
-        metalness: 0.96,
-        roughness: 0.35,
-        clearcoat: 0.2,
-        envMapIntensity: 1.0,
+        color: 0x39414f,
+        metalness: 0.95,
+        roughness: 0.4,
+        clearcoat: 0.18,
+        envMapIntensity: 1.1,
         roughnessMap: o.driveGrain || null
       });
 
@@ -696,7 +705,7 @@
 
     var scene = new THREE.Scene();
     scene.environment = studioEnv(THREE);
-    if ('environmentIntensity' in scene) scene.environmentIntensity = 1.25;
+    if ('environmentIntensity' in scene) scene.environmentIntensity = 1.35;
 
     var camera = new THREE.PerspectiveCamera(24, 1, 0.5, 4000);
 
@@ -761,9 +770,9 @@
       tipLen: 6.4,
       runout: 0.95,
       flutes: 3,
-      fluteHalf: 0.54,
+      fluteHalf: 0.62,
       fluteTwist: 0.052,
-      fluteDepth: 0.2,
+      fluteDepth: 0.44,
       fluteOffset: 0.9,
       shankR: 6.25,
       shankLen: 58,
@@ -780,9 +789,9 @@
       grainMap: grain,
       driveGrain: driveGrain
     });
-    main.group.position.set(-3, -main.total / 2 + 4, 6);
-    main.group.rotation.z = 0.155;
-    main.group.rotation.y = 0.15;
+    main.group.position.set(-13, -main.total / 2 + 2, 4);
+    main.group.rotation.z = 0.145;
+    main.group.rotation.y = 0.12;
     pivot.add(main.group);
 
     var side = buildTap(THREE, {
@@ -794,9 +803,9 @@
       tipLen: 5,
       runout: 0.8,
       flutes: 3,
-      fluteHalf: 0.52,
+      fluteHalf: 0.6,
       fluteTwist: 0.062,
-      fluteDepth: 0.2,
+      fluteDepth: 0.44,
       fluteOffset: 1.6,
       shankR: 4,
       shankLen: 40,
@@ -813,8 +822,8 @@
       grainMap: grain,
       driveGrain: driveGrain
     });
-    side.group.position.set(30, -side.total / 2 - 4, -30);
-    side.group.rotation.set(0.1, 0.62, -0.34);
+    side.group.position.set(24, -side.total / 2 - 20, 26);
+    side.group.rotation.set(0.06, 0.5, -0.3);
     pivot.add(side.group);
 
     /* centre the group so it turns in place */
@@ -1188,9 +1197,9 @@
       tipLen: 3.6,
       runout: 0.6,
       flutes: 3,
-      fluteHalf: 0.46,
+      fluteHalf: 0.58,
       fluteTwist: 0.06,
-      fluteDepth: 0.2,
+      fluteDepth: 0.4,
       shankR: 4.75,
       shankLen: 17,
       neckR: 1.92,
@@ -1216,9 +1225,9 @@
       tipLen: 3.6,
       runout: 0.6,
       flutes: 3,
-      fluteHalf: 0.5,
+      fluteHalf: 0.6,
       fluteTwist: 0.075,
-      fluteDepth: 0.24,
+      fluteDepth: 0.45,
       shankR: 4.75,
       shankLen: 46,
       neckLen: 1.6,
