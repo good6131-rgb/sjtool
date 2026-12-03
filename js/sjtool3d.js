@@ -347,9 +347,9 @@
    * ------------------------------------------------------------------ */
 
   var FINISH = {
-    bronze: { color: 0x6d6037, rough: 0.5, metal: 0.55, clear: 0.06, env: 0.72 },
-    gold: { color: 0xb0821c, rough: 0.44, metal: 0.6, clear: 0.1, env: 0.8 },
-    oxide: { color: 0x3c424a, rough: 0.46, metal: 0.68, clear: 0.1, env: 0.92 },
+    bronze: { color: 0x5f5836, rough: 0.5, metal: 0.4, clear: 0.06, env: 0.9 },
+    gold: { color: 0xa87c1c, rough: 0.42, metal: 0.45, clear: 0.08, env: 0.9 },
+    oxide: { color: 0x3a4048, rough: 0.48, metal: 0.5, clear: 0.08, env: 0.95 },
     steel: { color: 0xa9b6c2, rough: 0.3, metal: 0.9, clear: 0.12, env: 1.15 }
   };
 
