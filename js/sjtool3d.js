@@ -709,14 +709,14 @@
       metalness: 0.25,
       roughness: 0.26,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.27,
       depthWrite: false,
       side: THREE.FrontSide,
       envMapIntensity: 1.05,
       clearcoat: 0.7,
       clearcoatRoughness: 0.25
     });
-    var edgeMat = new THREE.LineBasicMaterial({ color: 0x86dbff, transparent: true, opacity: 0.34 });
+    var edgeMat = new THREE.LineBasicMaterial({ color: 0xa8c0d4, transparent: true, opacity: 0.38 });
     var tapMat = new THREE.MeshStandardMaterial({
       color: 0xa6b7c7,
       metalness: 1,
@@ -878,11 +878,11 @@
 
     function makeAssembly(kind) {
       var group = new THREE.Group();
-      var upper = plateMesh(58, 44, 6, UPPER_HOLE, 0x7fd6ff);
+      var upper = plateMesh(58, 44, 6, UPPER_HOLE, 0x5ec8ff);
       upper.grp.position.y = 0;
       group.add(upper.grp);
 
-      var lower = plateMesh(58, 44, 12, LOWER_HOLE, GREEN);
+      var lower = plateMesh(58, 44, 12, LOWER_HOLE, 0x3ddc86);
       lower.grp.position.y = -31;
       group.add(lower.grp);
 
@@ -895,10 +895,10 @@
       group.add(chips.mesh);
 
       var labels = new THREE.Group();
-      var labUpper = labelSprite(THREE, '상부 홀 (좁음)', '#7fd6ff');
+      var labUpper = labelSprite(THREE, '상부 홀 (좁음)', '#5ec8ff');
       labUpper.position.set(-40, 1, 0);
       labels.add(labUpper);
-      var labLower = labelSprite(THREE, '하부 홀 (깊음)', '#35d17a');
+      var labLower = labelSprite(THREE, '하부 홀 (깊음)', '#3ddc86');
       labLower.position.set(-40, -30, 0);
       labels.add(labLower);
       var warn = labelSprite(THREE, '샹크 간섭 ✕', '#ff4a2c');
@@ -969,7 +969,7 @@
       var distV = size.y / 2 / Math.tan(vFov / 2);
       var distH = diagXZ / 2 / Math.tan(hFov / 2);
       var dist = Math.max(distV, distH) * 1.12;
-      var dir = new THREE.Vector3(0.5, 0.34, 1).normalize();
+      var dir = new THREE.Vector3(0.5, 0.5, 1).normalize();
       controls.target.copy(centre);
       camera.position.copy(centre).add(dir.multiplyScalar(dist));
       controls.minDistance = dist * 0.45;
