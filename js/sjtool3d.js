@@ -1269,21 +1269,23 @@
   }
 
   if (heroHost) {
-    onceVisible(showcase || heroHost, function () {
-      loadThree()
-        .then(function (THREE) {
-          heroApi = createHero(THREE, heroHost);
-          diag.hero = true;
-          if (scSwitch) scSwitch.hidden = false;
-          setHeroView('3d');
-        })
-        .catch(function (e) {
-          diag.errors.push('hero-init: ' + (e && e.message ? e.message : e));
-          if (scSwitch) scSwitch.hidden = true;
-          if (heroHost) heroHost.hidden = true;
-          if (heroPoster) heroPoster.hidden = false;
-        });
-    });
+    /* The hero is always at the top of the page: boot it right away instead of
+       waiting for an IntersectionObserver (which can stay silent inside an
+       iframe or a pre-rendering browser). */
+    loadThree()
+      .then(function (THREE) {
+        heroApi = createHero(THREE, heroHost);
+        diag.hero = true;
+        if (scSwitch) scSwitch.hidden = false;
+        setHeroView('3d');
+        if (showcase) showcase.classList.add('is-ready');
+      })
+      .catch(function (e) {
+        diag.errors.push('hero-init: ' + (e && e.message ? e.message : e));
+        if (scSwitch) scSwitch.hidden = true;
+        if (heroHost) heroHost.hidden = true;
+        if (heroPoster) heroPoster.hidden = false;
+      });
   }
 
   if (lnjetHost) {
