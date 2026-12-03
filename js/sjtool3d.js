@@ -709,14 +709,14 @@
       metalness: 0.25,
       roughness: 0.26,
       transparent: true,
-      opacity: 0.27,
+      opacity: 0.31,
       depthWrite: false,
       side: THREE.FrontSide,
       envMapIntensity: 1.05,
       clearcoat: 0.7,
       clearcoatRoughness: 0.25
     });
-    var edgeMat = new THREE.LineBasicMaterial({ color: 0xa8c0d4, transparent: true, opacity: 0.38 });
+    var edgeMat = new THREE.LineBasicMaterial({ color: 0xa8c0d4, transparent: true, opacity: 0.3 });
     var tapMat = new THREE.MeshStandardMaterial({
       color: 0xa6b7c7,
       metalness: 1,
