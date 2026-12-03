@@ -472,7 +472,7 @@
       material: gold,
       driveMaterial: dark,
       threadR: 3.3,
-      coreR: 2.8,
+      coreR: 3.02,
       threadLen: 29,
       pitch: 1.15,
       tipLen: 2.6,
@@ -528,7 +528,7 @@
       var hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
       var distV = size.y / 2 / Math.tan(vFov / 2);
       var distH = Math.max(size.x, size.z) / 2 / Math.tan(hFov / 2);
-      var dist = Math.max(distV, distH) * 1.18;
+      var dist = Math.max(distV, distH) * 1.3;
       camera.position.set(centre.x, centre.y, centre.z + dist);
       camera.lookAt(centre);
       camera.near = Math.max(1, dist * 0.15);
@@ -711,7 +711,7 @@
       transparent: true,
       opacity: 0.24,
       depthWrite: false,
-      side: THREE.DoubleSide,
+      side: THREE.FrontSide,
       envMapIntensity: 1.05,
       clearcoat: 0.7,
       clearcoatRoughness: 0.25
@@ -809,7 +809,7 @@
     /* tap configurations (mm) */
     var LN_CFG = {
       threadR: 3.6,
-      coreR: 2.7,
+      coreR: 3.1,
       threadLen: 22,
       pitch: 1.5,
       tipLen: 3.2,
@@ -826,7 +826,7 @@
     };
     var LONG_CFG = {
       threadR: 3.6,
-      coreR: 2.7,
+      coreR: 3.1,
       threadLen: 22,
       pitch: 1.5,
       tipLen: 3.2,
@@ -849,7 +849,7 @@
     };
 
     function makeChips(n) {
-      var geo = new THREE.TorusGeometry(0.85, 0.24, 6, 12, Math.PI * 1.6);
+      var geo = new THREE.TorusGeometry(1.0, 0.26, 6, 12, Math.PI * 1.6);
       var mesh = new THREE.InstancedMesh(geo, chipMat, n);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.renderOrder = 6;
@@ -891,7 +891,7 @@
       tap.group.position.y = TIMING[kind].start;
       group.add(tap.group);
 
-      var chips = makeChips(18);
+      var chips = makeChips(24);
       group.add(chips.mesh);
 
       var labels = new THREE.Group();
