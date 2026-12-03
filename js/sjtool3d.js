@@ -700,37 +700,37 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.0;
     if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     var scene = new THREE.Scene();
     scene.environment = studioEnv(THREE);
-    if ('environmentIntensity' in scene) scene.environmentIntensity = 1.35;
+    if ('environmentIntensity' in scene) scene.environmentIntensity = 1.0;
 
     var camera = new THREE.PerspectiveCamera(24, 1, 0.5, 4000);
 
-    var key = new THREE.DirectionalLight(0xfff6ee, 3.0);
+    var key = new THREE.DirectionalLight(0xfff6ee, 1.9);
     key.position.set(-80, 140, 120);
     scene.add(key);
 
-    var rim = new THREE.DirectionalLight(0xff5f34, 2.2);
+    var rim = new THREE.DirectionalLight(0xff5f34, 0.9);
     rim.position.set(-150, -30, -80);
     scene.add(rim);
 
-    var fill = new THREE.DirectionalLight(0xffd7a8, 1.5);
+    var fill = new THREE.DirectionalLight(0xffd7a8, 0.5);
     fill.position.set(120, 30, 100);
     scene.add(fill);
 
-    var coolRim = new THREE.DirectionalLight(0xa9cbff, 1.6);
+    var coolRim = new THREE.DirectionalLight(0xa9cbff, 0.85);
     coolRim.position.set(140, 60, -110);
     scene.add(coolRim);
 
-    var front = new THREE.DirectionalLight(0xffffff, 1.1);
+    var front = new THREE.DirectionalLight(0xffffff, 0.4);
     front.position.set(10, 20, 160);
     scene.add(front);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.22));
-    scene.add(new THREE.HemisphereLight(0xbfd4ee, 0x241010, 1.1));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.12));
+    scene.add(new THREE.HemisphereLight(0xbfd4ee, 0x241010, 0.45));
 
     /* warm glow behind the taps */
     var glow = new THREE.Sprite(
@@ -1052,29 +1052,29 @@
     controls.maxPolarAngle = 2.25;
     canvas.style.touchAction = 'pan-y';
 
-    var key = new THREE.DirectionalLight(0xfff3e8, 3.1);
+    var key = new THREE.DirectionalLight(0xfff3e8, 2.0);
     key.position.set(-70, 110, 90);
     scene.add(key);
 
-    var rim = new THREE.DirectionalLight(0xff5a2f, 2.4);
+    var rim = new THREE.DirectionalLight(0xff5a2f, 1.1);
     rim.position.set(100, 50, -90);
     scene.add(rim);
 
-    var cool = new THREE.DirectionalLight(0x9fd4ff, 2.2);
+    var cool = new THREE.DirectionalLight(0x9fd4ff, 1.2);
     cool.position.set(-40, -60, 110);
     scene.add(cool);
 
-    var sideLight = new THREE.DirectionalLight(0xdfeaff, 1.5);
+    var sideLight = new THREE.DirectionalLight(0xdfeaff, 0.8);
     sideLight.position.set(120, 10, 30);
     scene.add(sideLight);
 
     /* work light on the tapping zone so the dark oxide part reads */
-    var workLight = new THREE.PointLight(0xfff0d8, 2200, 160, 2);
+    var workLight = new THREE.PointLight(0xfff0d8, 900, 160, 2);
     workLight.position.set(14, -22, 34);
     scene.add(workLight);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.3));
-    scene.add(new THREE.HemisphereLight(0xa8c6e8, 0x1a0c0b, 0.8));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.16));
+    scene.add(new THREE.HemisphereLight(0xa8c6e8, 0x1a0c0b, 0.5));
 
     /* materials */
     var plateMat = new THREE.MeshPhysicalMaterial({
