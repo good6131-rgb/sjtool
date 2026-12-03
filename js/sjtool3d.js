@@ -347,9 +347,9 @@
    * ------------------------------------------------------------------ */
 
   var FINISH = {
-    bronze: { color: 0x8a7639, rough: 0.44, metal: 0.9, clear: 0.14, env: 0.95 },
-    gold: { color: 0xc79a26, rough: 0.36, metal: 0.92, clear: 0.2, env: 1.02 },
-    oxide: { color: 0x3a4048, rough: 0.4, metal: 0.9, clear: 0.12, env: 1.15 },
+    bronze: { color: 0x93803f, rough: 0.46, metal: 0.72, clear: 0.12, env: 0.9 },
+    gold: { color: 0xcf9f28, rough: 0.38, metal: 0.78, clear: 0.18, env: 0.95 },
+    oxide: { color: 0x41474f, rough: 0.44, metal: 0.78, clear: 0.12, env: 1.05 },
     steel: { color: 0xa9b6c2, rough: 0.28, metal: 1.0, clear: 0.14, env: 1.25 }
   };
 
@@ -605,11 +605,11 @@
       new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
         map: shankMap(THREE, o.shankTint),
-        metalness: 1,
-        roughness: 0.24,
-        clearcoat: 0.35,
-        clearcoatRoughness: 0.16,
-        envMapIntensity: 1.5,
+        metalness: 0.72,
+        roughness: 0.3,
+        clearcoat: 0.25,
+        clearcoatRoughness: 0.2,
+        envMapIntensity: 1.15,
         roughnessMap: grain
       });
     shankMat.map.wrapS = THREE.RepeatWrapping;
@@ -700,7 +700,7 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.03;
+    renderer.toneMappingExposure = 1.12;
     if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     var scene = new THREE.Scene();
@@ -1004,6 +1004,8 @@
     resize();
     measure();
     fit();
+
+    diag.heroRefs = { pivot: pivot, main: main.group, side: side.group, camera: camera, renderer: renderer };
 
     diag.heroBuild = {
       main: { total: Math.round(main.total), thread: main.threadLen },
