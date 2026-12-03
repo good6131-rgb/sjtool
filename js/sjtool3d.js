@@ -141,10 +141,10 @@
     var g = c.getContext('2d');
 
     var sky = g.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, o.top || '#3a2a23');
-    sky.addColorStop(0.34, o.mid || '#171110');
-    sky.addColorStop(0.72, o.low || '#0a0707');
-    sky.addColorStop(1, o.bottom || '#050404');
+    sky.addColorStop(0, o.top || '#9aa0a8');
+    sky.addColorStop(0.3, o.mid || '#615c58');
+    sky.addColorStop(0.6, o.low || '#2b2724');
+    sky.addColorStop(1, o.bottom || '#0d0b0a');
     g.fillStyle = sky;
     g.fillRect(0, 0, W, H);
 
@@ -160,7 +160,7 @@
       var cy = y + h / 2;
       var rg = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.72);
       rg.addColorStop(0, color);
-      rg.addColorStop(0.55, color.replace(/,\s*([\d.]+)\)$/, ', $1)'));
+      rg.addColorStop(0.6, color.replace(/,\s*([\d.]+)\)$/, ', $1)'));
       rg.addColorStop(1, 'rgba(0,0,0,0)');
       g.globalAlpha = strength === undefined ? 1 : strength;
       g.fillStyle = rg;
@@ -169,19 +169,19 @@
       g.globalAlpha = 1;
     }
 
-    /* tall white strip — reads as the long highlight down the shank */
-    box(120, 70, 360, 620, 'rgba(255,255,252,1)', 1);
-    /* secondary strip on the other side (thin, cool) */
-    box(1380, 110, 170, 580, 'rgba(220,236,255,0.95)', 0.9);
-    /* broad horizon band: the soft studio bounce on vertical metal */
-    box(0, 300, W, 240, 'rgba(255,244,232,0.55)', 0.9);
-    /* overhead warm fill */
-    box(660, 20, 560, 230, 'rgba(255,228,200,0.8)', 0.95);
-    /* warm red accent matching the page */
-    box(400, 640, 480, 300, 'rgba(239,67,35,0.62)', 0.9);
-    box(1660, 560, 340, 300, 'rgba(255,132,72,0.42)', 0.8);
+    /* big white key softbox, upper left */
+    box(120, 40, 520, 560, 'rgba(255,255,255,0.98)', 1);
+    /* cool fill on the right */
+    box(1420, 80, 300, 560, 'rgba(226,238,255,0.85)', 0.9);
+    /* overhead light card */
+    box(680, 0, 620, 220, 'rgba(255,246,232,0.9)', 0.95);
+    /* the studio wall: a bright band that wraps the horizon */
+    box(0, 320, W, 230, 'rgba(255,250,244,0.72)', 0.95);
+    /* warm accents kept from the page palette */
+    box(240, 660, 460, 300, 'rgba(239,67,35,0.5)', 0.85);
+    box(1560, 620, 360, 320, 'rgba(255,140,80,0.38)', 0.8);
     /* floor bounce */
-    box(200, 900, 1600, 124, 'rgba(255,236,214,0.26)', 0.85);
+    box(0, 900, W, 124, 'rgba(255,240,222,0.32)', 0.9);
 
     var tex = new THREE.CanvasTexture(c);
     tex.mapping = THREE.EquirectangularReflectionMapping;
@@ -347,8 +347,8 @@
    * ------------------------------------------------------------------ */
 
   var FINISH = {
-    bronze: { color: 0x7d6b35, rough: 0.38, metal: 0.92, clear: 0.16, env: 1.0 },
-    gold: { color: 0xc09122, rough: 0.31, metal: 0.94, clear: 0.22, env: 1.1 },
+    bronze: { color: 0x8a7639, rough: 0.44, metal: 0.9, clear: 0.14, env: 0.95 },
+    gold: { color: 0xc79a26, rough: 0.36, metal: 0.92, clear: 0.2, env: 1.02 },
     oxide: { color: 0x3a4048, rough: 0.4, metal: 0.9, clear: 0.12, env: 1.15 },
     steel: { color: 0xa9b6c2, rough: 0.28, metal: 1.0, clear: 0.14, env: 1.25 }
   };
@@ -605,11 +605,11 @@
       new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
         map: shankMap(THREE, o.shankTint),
-        metalness: 0.94,
-        roughness: 0.3,
-        clearcoat: 0.4,
-        clearcoatRoughness: 0.18,
-        envMapIntensity: 1.45,
+        metalness: 1,
+        roughness: 0.24,
+        clearcoat: 0.35,
+        clearcoatRoughness: 0.16,
+        envMapIntensity: 1.5,
         roughnessMap: grain
       });
     shankMat.map.wrapS = THREE.RepeatWrapping;
@@ -650,7 +650,7 @@
 
     /* blued square drive */
     var driveCirc = o.driveHalf * Math.SQRT2;
-    var shoulderH = 1.7;
+    var shoulderH = 1.3;
     var shoulder = new THREE.Mesh(
       new THREE.CylinderGeometry(driveCirc * 0.995, o.shankR * 0.999, shoulderH, 48, 1, false),
       darkMat
@@ -777,7 +777,7 @@
       shankR: 6.25,
       shankLen: 58,
       neckLen: 2.5,
-      driveHalf: 5,
+      driveHalf: 4.6,
       driveLen: 13,
       rowsPerTurn: 28,
       segA: 136,
@@ -789,9 +789,9 @@
       grainMap: grain,
       driveGrain: driveGrain
     });
-    main.group.position.set(-13, -main.total / 2 + 2, 4);
-    main.group.rotation.z = 0.145;
-    main.group.rotation.y = 0.12;
+    main.group.position.set(-15, -main.total / 2 + 2, 0);
+    main.group.rotation.z = 0.13;
+    main.group.rotation.y = 0.1;
     pivot.add(main.group);
 
     var side = buildTap(THREE, {
@@ -810,7 +810,7 @@
       shankR: 4,
       shankLen: 40,
       neckLen: 2,
-      driveHalf: 3.25,
+      driveHalf: 3.05,
       driveLen: 10,
       rowsPerTurn: 26,
       segA: 112,
@@ -822,8 +822,8 @@
       grainMap: grain,
       driveGrain: driveGrain
     });
-    side.group.position.set(24, -side.total / 2 - 20, 26);
-    side.group.rotation.set(0.06, 0.5, -0.3);
+    side.group.position.set(27, -side.total / 2 - 16, 34);
+    side.group.rotation.set(0.04, 0.42, -0.26);
     pivot.add(side.group);
 
     /* centre the group so it turns in place */
@@ -905,7 +905,7 @@
     }
 
     /* pointer: parallax + drag spin */
-    var spin = 0.35;
+    var spin = 0.06;
     var vel = 0;
     var dragging = false;
     var lastX = 0;
