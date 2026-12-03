@@ -425,7 +425,8 @@
       if (y < tipLen) taper = 0.1 + 0.9 * Math.pow(y / tipLen, 0.66);
 
       /* flutes are a little deeper towards the cutting end */
-      var depthNow = o.fluteDepth * (0.8 + 0.45 * (1 - y / tlen));
+      var depthNow = o.fluteDepth * (0.78 + 0.34 * (1 - y / tlen));
+      if (y < tipLen * 1.3) depthNow *= 0.35 + 0.65 * (y / (tipLen * 1.3));
       fluteBottom = rootR - (crestR - rootR) * depthNow;
 
       /* thread runout into the undercut at the shank end */
@@ -672,11 +673,11 @@
     var driveMat =
       o.driveMat ||
       new THREE.MeshPhysicalMaterial({
-        color: 0x2a3140,
-        metalness: 0.96,
-        roughness: 0.34,
-        clearcoat: 0.18,
-        envMapIntensity: 1.1,
+        color: 0x1d232e,
+        metalness: 0.95,
+        roughness: 0.44,
+        clearcoat: 0.12,
+        envMapIntensity: 0.9,
         roughnessMap: o.driveGrain || null
       });
 
@@ -920,7 +921,7 @@
     }
 
     /* pointer: parallax + drag spin */
-    var spin = 0.06;
+    var spin = 0.5;
     var vel = 0;
     var dragging = false;
     var lastX = 0;
