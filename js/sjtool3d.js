@@ -1438,6 +1438,11 @@
       /* side-by-side framing is exact only head-on: keep the camera still */
       controls.autoRotate = !REDUCED && next !== 'compare';
       fit();
+      /* the viewer is laid out after the first paint in some layouts — refit
+         once the box really has its final size */
+      setTimeout(function () {
+        if (!userMoved) fit();
+      }, 320);
       replay();
       if (next === 'compare') setStatus('좌 · 이시하시 LNJET 통과 / 우 · 일반 롱생크 간섭', '');
       updateButtons();
