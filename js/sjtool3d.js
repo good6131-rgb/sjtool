@@ -1394,10 +1394,22 @@
       var vFov = (camera.fov * Math.PI) / 180;
       var hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
       var diagXZ = Math.hypot(size.x, size.z);
-      var distV = size.y / 2 / Math.tan(vFov / 2);
+
+      /* side-by-side is framed head-on so both assemblies keep the same scale;
+         the single view is a little three-quarter */
+      var dir =
+        mode === 'compare'
+          ? new THREE.Vector3(0.02, 0.2, 1).normalize()
+          : new THREE.Vector3(0.42, 0.24, 1).normalize();
+
+      /* looking slightly down adds the workpiece depth to the height that has
+         to fit, otherwise the square drive is clipped at the top */
+      var elev = Math.asin(Math.abs(dir.y));
+      var projH = size.y * Math.cos(elev) + size.z * Math.sin(elev);
+      var distV = projH / 2 / Math.tan(vFov / 2);
       var distH = diagXZ / 2 / Math.tan(hFov / 2);
-      var dist = Math.max(distV, distH) * 1.05;
-      var dir = new THREE.Vector3(0.42, 0.24, 1).normalize();
+      var dist = Math.max(distV, distH) * (mode === 'compare' ? 1.13 : 1.09);
+
       controls.target.copy(centre);
       camera.position.copy(centre).add(dir.multiplyScalar(dist));
       controls.minDistance = dist * 0.45;
