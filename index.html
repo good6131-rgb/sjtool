@@ -33,6 +33,7 @@
   <link rel="alternate" type="text/plain" href="https://www.sjtool.kr/llms.txt" title="llms.txt (AI 검색용 사이트 요약)" />
   <link rel="preload" as="image" href="images/hero-bg.webp" />
   <link rel="preload" as="image" href="images/ishihashi-jet-point-tap-feature.jpg" fetchpriority="high" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 
   <script type="application/ld+json">
 {
@@ -678,6 +679,85 @@
     .hf-foot .mark.good { color: #1f9254; }
     .hf-foot a { margin-left: auto; color: var(--primary); font-weight: 800; white-space: nowrap; }
 
+    /* ================= 3D hero showcase + LNJET viewer ================= */
+    [hidden] { display: none !important; }
+    .sc-switch {
+      display: inline-flex; gap: 3px; padding: 3px; border-radius: 999px;
+      background: #f6e9e9; border: 1px solid #efdcdc;
+    }
+    .sc-tab {
+      appearance: none; border: 0; background: transparent; color: #8d7676;
+      font: inherit; font-size: 0.66rem; font-weight: 800; letter-spacing: -0.01em;
+      padding: 4px 9px; border-radius: 999px; cursor: pointer; line-height: 1.3; white-space: nowrap;
+    }
+    .sc-tab.is-on { background: var(--primary); color: #fff; box-shadow: 0 4px 10px rgba(239,67,35,0.26); }
+    .sc-tab:focus-visible, .seg-btn:focus-visible, .lnj-replay:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .sc-stage {
+      position: relative; margin: 12px 0 2px; border-radius: 12px; overflow: hidden;
+      aspect-ratio: 0.71;
+      background: radial-gradient(118% 82% at 72% 16%, #2b1210 0%, #160c0b 44%, #070404 100%);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
+    }
+    .sc-stage canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+    .sc-stage canvas:active { cursor: grabbing; }
+    .sc-hud {
+      position: absolute; left: 11px; right: 11px; top: 10px;
+      display: flex; justify-content: space-between; gap: 8px; pointer-events: none;
+      font-size: 0.58rem; font-weight: 800; letter-spacing: 0.14em;
+    }
+    .sc-hud .chip {
+      color: #ffb49e; background: rgba(10,6,6,0.55); border: 1px solid rgba(239,67,35,0.36);
+      border-radius: 999px; padding: 3px 8px; letter-spacing: 0.1em;
+    }
+    .sc-hint {
+      position: absolute; left: 50%; bottom: 11px; transform: translateX(-50%);
+      font-size: 0.62rem; font-weight: 700; color: #efded9; background: rgba(8,5,5,0.5);
+      border: 1px solid rgba(255,255,255,0.10); border-radius: 999px; padding: 3px 10px;
+      pointer-events: none; transition: opacity 0.5s ease; white-space: nowrap;
+    }
+    .sc-hint.is-off { opacity: 0; }
+
+    .hf-viewer {
+      position: relative; margin: 0 0 10px; border-radius: 12px; overflow: hidden;
+      height: clamp(320px, 42vw, 520px);
+      background: radial-gradient(110% 90% at 50% 0%, #24110f 0%, #100a09 55%, #070404 100%);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
+    }
+    .hf-viewer canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+    .hf-viewer canvas:active { cursor: grabbing; }
+    .lnj-status { position: absolute; left: 10px; top: 9px; right: 10px; display: flex; pointer-events: none; }
+    .lnj-status span {
+      font-size: 0.66rem; font-weight: 800; letter-spacing: -0.01em; color: #ffd9cf;
+      background: rgba(8,5,5,0.62); border: 1px solid rgba(239,67,35,0.38);
+      border-radius: 999px; padding: 4px 10px; transition: color 0.2s ease, border-color 0.2s ease;
+    }
+    .lnj-status.ok span { color: #b6f2cd; border-color: rgba(46,190,110,0.45); }
+    .lnj-status.bad span { color: #ffc3b8; border-color: rgba(255,72,50,0.6); }
+    .lnj-hint {
+      position: absolute; right: 10px; bottom: 9px; pointer-events: none;
+      font-size: 0.6rem; font-weight: 700; color: #cdbab6; background: rgba(8,5,5,0.45);
+      border-radius: 999px; padding: 3px 9px;
+    }
+    .lnj-legend {
+      position: absolute; left: 10px; bottom: 9px; pointer-events: none;
+      display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.6rem; font-weight: 700; color: #d9c7c3;
+    }
+    .lnj-legend i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+    .lnj-legend i.bad { background: #ff4426; box-shadow: 0 0 8px rgba(255,68,38,0.8); }
+    .lnj-legend i.good { background: #35d17a; box-shadow: 0 0 8px rgba(53,209,122,0.7); }
+    .lnj-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+    .seg { display: inline-flex; gap: 3px; padding: 3px; border-radius: 999px; background: #f7eeee; border: 1px solid #eedcdc; }
+    .seg-btn {
+      appearance: none; border: 0; background: transparent; font: inherit; cursor: pointer;
+      font-size: 0.75rem; font-weight: 800; color: #8b6f6f; padding: 6px 11px; border-radius: 999px; white-space: nowrap;
+    }
+    .seg-btn.is-on { background: var(--primary); color: #fff; box-shadow: 0 4px 10px rgba(239,67,35,0.24); }
+    .lnj-replay {
+      appearance: none; cursor: pointer; font: inherit; font-size: 0.75rem; font-weight: 800;
+      color: #8b6f6f; background: #fff; border: 1px solid #eedcdc; border-radius: 999px; padding: 7px 12px;
+    }
+    .lnj-replay:hover { border-color: #f3b9a9; color: var(--primary); }
+
     /* ================= Responsive ================= */
     @media (max-width: 1080px) {
       .hero-grid { gap: 30px; }
@@ -737,6 +817,18 @@
       .hf-shot { border-radius: 9px; }
       .hf-foot { font-size: 0.665rem; gap: 4px 12px; margin-top: 10px; }
       .hf-foot a { margin-left: 0; flex: 1 0 100%; }
+
+      .sc-stage { aspect-ratio: 0.92; margin-top: 10px; border-radius: 10px; }
+      .sc-hud { font-size: 0.53rem; top: 8px; left: 9px; right: 9px; }
+      .sc-hud .chip { padding: 2px 7px; }
+      .sc-hint { font-size: 0.58rem; bottom: 9px; }
+      .hf-viewer { height: clamp(300px, 62vw, 380px); border-radius: 10px; }
+      .lnj-status span { font-size: 0.6rem; padding: 3px 8px; }
+      .lnj-hint { display: none; }
+      .lnj-legend { font-size: 0.56rem; gap: 3px 8px; }
+      .lnj-toolbar { gap: 6px; margin-bottom: 10px; }
+      .seg-btn { font-size: 0.7rem; padding: 6px 9px; }
+      .lnj-replay { font-size: 0.7rem; padding: 6px 10px; }
 
       .btn { padding: 12px 18px; font-size: 0.92rem; }
       .sec-head h2 { font-size: 1.5rem; }
@@ -815,9 +907,23 @@
       <figure class="hero-showcase">
         <div class="sc-head">
           <span class="sc-kicker">ISHIHASHI SEIKO</span>
+          <div class="sc-switch" id="scSwitch" hidden>
+            <button type="button" class="sc-tab is-on" data-view="3d" aria-pressed="true">3D 뷰</button>
+            <button type="button" class="sc-tab" data-view="poster" aria-pressed="false">제품 포스터</button>
+          </div>
           <span class="sc-tag">HSCO-42</span>
         </div>
-        <div class="sc-shot">
+
+        <div class="sc-stage" id="hero3d" hidden>
+          <canvas id="hero3dCanvas" role="img" aria-label="이시하시 JET 포인트탭 3D 모델 — 마우스나 손가락으로 드래그해 회전할 수 있습니다">이시하시 JET 포인트탭 3D 모델</canvas>
+          <div class="sc-hud" aria-hidden="true">
+            <span class="chip">JET POINT TAP · 3D</span>
+            <span class="chip">HSCO-42</span>
+          </div>
+          <div class="sc-hint" id="heroHint">드래그해서 돌려 보세요</div>
+        </div>
+
+        <div class="sc-shot" id="heroPoster">
           <img src="images/ishihashi-jet-point-tap-feature.jpg" width="737" height="1043" fetchpriority="high" decoding="async" alt="이시하시 JET 포인트 탭 — 세계특허 JET 탭의 특장점 4가지와 제품 형상" />
         </div>
         <figcaption class="sc-foot">
@@ -833,7 +939,27 @@
             <span class="hf-tag">JET CHIP FLOW</span>
           </div>
           <h2 class="hf-title">좁은 상부 홀 통과 · 깊은 하부 홀까지 간섭 없이 <span class="hl">칩 하방 배출</span></h2>
-          <figure class="hf-shot">
+
+          <div class="hf-viewer" id="lnjetViewer" hidden>
+            <canvas id="lnjetCanvas" role="img" aria-label="롱넥탭 원리 3D 뷰어 — 좁은 상부 홀과 깊은 하부 홀, 샹크 간섭과 칩 하방 배출을 비교하는 모델">롱넥탭 원리 3D 뷰어</canvas>
+            <div class="lnj-status" id="lnjStatus"><span>3D 준비 중…</span></div>
+            <div class="lnj-hint">드래그 회전 · 휠/핀치 확대</div>
+            <div class="lnj-legend" aria-hidden="true">
+              <span><i class="bad"></i>상부 홀 간섭 지점</span>
+              <span><i class="good"></i>하부 홀 태핑 · 칩 하방 배출</span>
+            </div>
+          </div>
+
+          <div class="lnj-toolbar" id="lnjToolbar" hidden>
+            <div class="seg" role="group" aria-label="비교 모드">
+              <button type="button" class="seg-btn is-on" id="lnjModeLnjet" data-mode="lnjet" aria-pressed="true">이시하시 롱넥 (LNJET)</button>
+              <button type="button" class="seg-btn" id="lnjModeLong" data-mode="long" aria-pressed="false">일반 롱생크</button>
+              <button type="button" class="seg-btn" id="lnjModeCompare" data-mode="compare" aria-pressed="false">나란히 비교</button>
+            </div>
+            <button type="button" class="lnj-replay" id="lnjReplay">↻ 다시 재생</button>
+          </div>
+
+          <figure class="hf-shot" id="lnjetFallback">
             <img src="long-neck-comparison.gif" width="1000" height="675" loading="lazy" decoding="async" alt="일반 롱생크 탭은 상부 홀에 걸리는 반면, 이시하시 롱넥 탭은 가는 네크로 깊은 하부 홀까지 간섭 없이 통과해 칩을 아래로 배출하는 원리 비교" />
           </figure>
           <p class="hf-foot">
@@ -1432,6 +1558,16 @@
       <div style="margin-top:8px; font-size:0.8rem; color:#8b7a7c;">자료 최신 업데이트 2026-12-03 · 견적·재고 문의 <a href="tel:0226355923">02-2635-5923</a> · <a href="mailto:good6131@naver.com">good6131@naver.com</a></div>
     </div>
   </footer>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="js/sjtool3d.js"></script>
 
 </body>
 </html>
