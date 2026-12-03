@@ -352,9 +352,13 @@
     rim.position.set(-130, -20, -50);
     scene.add(rim);
 
-    var fill = new THREE.DirectionalLight(0xffc07a, 1.1);
+    var fill = new THREE.DirectionalLight(0xffc07a, 1.3);
     fill.position.set(100, 20, 70);
     scene.add(fill);
+
+    var front = new THREE.DirectionalLight(0xfff0e4, 1.5);
+    front.position.set(20, 30, 140);
+    scene.add(front);
 
     scene.add(new THREE.AmbientLight(0xffffff, 0.22));
 
@@ -403,18 +407,18 @@
     var main = buildTap(THREE, {
       material: cobalt,
       driveMaterial: dark,
-      threadR: 4.6,
-      coreR: 3.9,
-      threadLen: 40,
-      pitch: 1.45,
-      tipLen: 3.2,
+      threadR: 4.7,
+      coreR: 4.0,
+      threadLen: 46,
+      pitch: 1.3,
+      tipLen: 3.0,
       flutes: 3,
-      fluteWidth: 0.5,
+      fluteWidth: 0.62,
       helix: 0.05,
-      shankR: 5.6,
-      shankLen: 44,
-      driveLen: 11,
-      segY: 380,
+      shankR: 4.35,
+      shankLen: 34,
+      driveLen: 10,
+      segY: 400,
       segA: 128
     });
     main.group.position.set(-2, -main.total / 2, 0);
@@ -438,9 +442,9 @@
       segY: 280,
       segA: 104
     });
-    side.group.position.set(23, -side.total / 2 + 13, -17);
+    side.group.position.set(31, -side.total / 2 + 16, -4);
     side.group.rotation.set(0.1, 0.7, -0.22);
-    side.group.scale.setScalar(0.94);
+    side.group.scale.setScalar(0.86);
     pivot.add(side.group);
 
     /* centre the content on the origin so it spins in place */
@@ -481,7 +485,7 @@
       var hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
       var distV = size.y / 2 / Math.tan(vFov / 2);
       var distH = Math.max(size.x, size.z) / 2 / Math.tan(hFov / 2);
-      var dist = Math.max(distV, distH) * 1.04;
+      var dist = Math.max(distV, distH) * 1.18;
       camera.position.set(centre.x, centre.y, centre.z + dist);
       camera.lookAt(centre);
       camera.near = Math.max(1, dist * 0.15);
@@ -818,7 +822,7 @@
         });
       }
       var hidden = new THREE.Object3D();
-      hidden.position.set(0, -9999, 0);
+      hidden.position.set(0, -37.5, 0);
       hidden.scale.setScalar(0.0001);
       hidden.updateMatrix();
       for (var h = 0; h < n; h++) mesh.setMatrixAt(h, hidden.matrix);
@@ -986,7 +990,7 @@
         if (!it.active) {
           if (emit) spawnAt(ch, i);
           else {
-            dummy.position.set(0, -9999, 0);
+            dummy.position.set(0, -37.5, 0);
             dummy.scale.setScalar(0.0001);
             dummy.updateMatrix();
             ch.mesh.setMatrixAt(i, dummy.matrix);
@@ -1002,7 +1006,7 @@
         it.life += dt;
         if (it.p.y < -66 || it.life > 3.4) {
           it.active = false;
-          dummy.position.set(0, -9999, 0);
+          dummy.position.set(0, -37.5, 0);
           dummy.scale.setScalar(0.0001);
         } else {
           dummy.position.copy(it.p);
