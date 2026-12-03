@@ -804,7 +804,7 @@
       driveGrain: driveGrain,
       grindMap: grind
     });
-    main.group.position.set(-11, -main.total / 2 + 2, 0);
+    main.group.position.set(-9, -main.total / 2 + 2, 0);
     main.group.rotation.z = 0.13;
     main.group.rotation.y = 0.1;
     pivot.add(main.group);
@@ -838,7 +838,7 @@
       driveGrain: driveGrain,
       grindMap: grind
     });
-    side.group.position.set(24, -side.total / 2 - 12, 34);
+    side.group.position.set(20, -side.total / 2 - 8, 30);
     side.group.rotation.set(0.04, 0.42, -0.26);
     pivot.add(side.group);
 
@@ -921,7 +921,7 @@
     }
 
     /* pointer: parallax + drag spin */
-    var spin = 0.5;
+    var spin = 0.16;
     var vel = 0;
     var dragging = false;
     var lastX = 0;
