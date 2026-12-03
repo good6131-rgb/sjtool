@@ -284,10 +284,10 @@
     var g = c.getContext('2d');
     if (tint === 'titan') {
       var grd = g.createLinearGradient(0, H, 0, 0);
-      grd.addColorStop(0, '#d8a531');
-      grd.addColorStop(0.34, '#cfa53c');
-      grd.addColorStop(0.52, '#c6c3b4');
-      grd.addColorStop(1, '#d5dbe2');
+      grd.addColorStop(0, '#c1912a');
+      grd.addColorStop(0.34, '#b8933a');
+      grd.addColorStop(0.52, '#a8a89e');
+      grd.addColorStop(1, '#b9c3cd');
       g.fillStyle = grd;
     } else if (tint === 'steelgold') {
       var grd2 = g.createLinearGradient(0, H, 0, 0);
@@ -297,9 +297,9 @@
       g.fillStyle = grd2;
     } else {
       var grd3 = g.createLinearGradient(0, H, 0, 0);
-      grd3.addColorStop(0, '#dae2ea');
-      grd3.addColorStop(0.45, '#f2f6fa');
-      grd3.addColorStop(1, '#d6dee6');
+      grd3.addColorStop(0, '#a8b3bd');
+      grd3.addColorStop(0.45, '#c9d3dc');
+      grd3.addColorStop(1, '#aab5bf');
       g.fillStyle = grd3;
     }
     g.fillRect(0, 0, W, H);
@@ -329,7 +329,7 @@
       g.translate(W / 2 + i * gap - gap * 0.5, H / 2);
       g.rotate(-Math.PI / 2);
       g.font = '700 ' + fs + 'px "Arial Narrow","Helvetica Neue",Arial,sans-serif';
-      g.fillStyle = 'rgba(16,18,22,0.82)';
+      g.fillStyle = 'rgba(10,12,16,0.95)';
       g.fillText(lines[i], 0, 0);
       g.restore();
     }
@@ -400,7 +400,7 @@
     var crestR = o.threadR;
     var tlen = o.threadLen;
     var tipLen = Math.min(o.tipLen, tlen * 0.5);
-    var crestHalf = 0.055;
+    var crestHalf = 0.048;
     var fluteBottom = rootR;
     var flutes = o.flutes | 0;
     var rowsPerTurn = o.rowsPerTurn || 24;
@@ -420,7 +420,7 @@
       /* chamfered lead: the whole profile tapers to the point, so the thread
          crest spirals down the cone like a ground tap */
       var taper = 1;
-      if (y < tipLen) taper = 0.15 + 0.85 * Math.pow(y / tipLen, 0.72);
+      if (y < tipLen) taper = 0.1 + 0.9 * Math.pow(y / tipLen, 0.66);
 
       /* flutes are a little deeper towards the cutting end */
       var depthNow = o.fluteDepth * (0.8 + 0.45 * (1 - y / tlen));
@@ -445,7 +445,7 @@
             if (d > Math.PI) d = TAU - d;
             var q = d / o.fluteHalf;
             if (q < 1) {
-              var bump = Math.pow(Math.cos(q * Math.PI * 0.5), 1.15);
+              var bump = Math.pow(Math.cos(q * Math.PI * 0.5), 0.75);
               var cut = r - (r - fluteBottom) * bump;
               if (cut < r) r = cut;
             }
@@ -571,7 +571,7 @@
     thread.name = 'thread';
     group.add(thread);
 
-    o.tipFaceR = o.threadR * 0.152;
+    o.tipFaceR = o.threadR * 0.105;
     var tip = tipParts(THREE, o, cutMat);
     tip.position.y = 0;
     group.add(tip);
@@ -605,11 +605,11 @@
       new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
         map: shankMap(THREE, o.shankTint),
-        metalness: 0.72,
-        roughness: 0.3,
-        clearcoat: 0.25,
-        clearcoatRoughness: 0.2,
-        envMapIntensity: 1.15,
+        metalness: 0.94,
+        roughness: 0.22,
+        clearcoat: 0.45,
+        clearcoatRoughness: 0.16,
+        envMapIntensity: 1.3,
         roughnessMap: grain
       });
     shankMat.map.wrapS = THREE.RepeatWrapping;
@@ -661,9 +661,9 @@
     var driveMat =
       o.driveMat ||
       new THREE.MeshPhysicalMaterial({
-        color: 0x39414f,
-        metalness: 0.95,
-        roughness: 0.4,
+        color: 0x2a3140,
+        metalness: 0.96,
+        roughness: 0.34,
         clearcoat: 0.18,
         envMapIntensity: 1.1,
         roughnessMap: o.driveGrain || null
@@ -770,9 +770,9 @@
       tipLen: 6.4,
       runout: 0.95,
       flutes: 3,
-      fluteHalf: 0.62,
+      fluteHalf: 0.66,
       fluteTwist: 0.052,
-      fluteDepth: 0.44,
+      fluteDepth: 0.62,
       fluteOffset: 0.9,
       shankR: 6.25,
       shankLen: 58,
@@ -803,9 +803,9 @@
       tipLen: 5,
       runout: 0.8,
       flutes: 3,
-      fluteHalf: 0.6,
+      fluteHalf: 0.64,
       fluteTwist: 0.062,
-      fluteDepth: 0.44,
+      fluteDepth: 0.6,
       fluteOffset: 1.6,
       shankR: 4,
       shankLen: 40,
@@ -1199,9 +1199,9 @@
       tipLen: 3.6,
       runout: 0.6,
       flutes: 3,
-      fluteHalf: 0.58,
+      fluteHalf: 0.62,
       fluteTwist: 0.06,
-      fluteDepth: 0.4,
+      fluteDepth: 0.58,
       shankR: 4.75,
       shankLen: 17,
       neckR: 1.92,
@@ -1227,9 +1227,9 @@
       tipLen: 3.6,
       runout: 0.6,
       flutes: 3,
-      fluteHalf: 0.6,
+      fluteHalf: 0.64,
       fluteTwist: 0.075,
-      fluteDepth: 0.45,
+      fluteDepth: 0.6,
       shankR: 4.75,
       shankLen: 46,
       neckLen: 1.6,
