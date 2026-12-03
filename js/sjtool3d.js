@@ -170,8 +170,50 @@
     return tex;
   }
 
-  /* ------------------------------------------------------------------ *
-   * procedural tap (thread + flutes + shank + square drive)
+  /* Small readable label drawn on a canvas, used as a 3D sprite. */
+  function labelSprite(THREE, text, accent) {
+    var W = 512;
+    var H = 128;
+    var c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    var g = c.getContext('2d');
+    var x = 8;
+    var y = 30;
+    var w = W - 16;
+    var h = 68;
+    var r = 30;
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.lineTo(x + w - r, y);
+    g.quadraticCurveTo(x + w, y, x + w, y + r);
+    g.lineTo(x + w, y + h - r);
+    g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    g.lineTo(x + r, y + h);
+    g.quadraticCurveTo(x, y + h, x, y + h - r);
+    g.lineTo(x, y + r);
+    g.quadraticCurveTo(x, y, x + r, y);
+    g.closePath();
+    g.fillStyle = 'rgba(9,6,6,0.86)';
+    g.fill();
+    g.lineWidth = 4;
+    g.strokeStyle = accent;
+    g.stroke();
+    g.fillStyle = '#f7e9e4';
+    g.font = '700 44px ' + FONT;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(text, W / 2, y + h / 2 + 2);
+    var tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    var mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false });
+    var sp = new THREE.Sprite(mat);
+    sp.scale.set(21, 5.25, 1);
+    sp.renderOrder = 30;
+    return sp;
+  }
+
+  /* ------------------------------------------------------------------ * (thread + flutes + shank + square drive)
    * ------------------------------------------------------------------ */
 
   function threadGeometry(THREE, cfg) {
@@ -360,7 +402,8 @@
     front.position.set(20, 30, 140);
     scene.add(front);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.22));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+    scene.add(new THREE.HemisphereLight(0xbfd4ee, 0x241010, 1.35));
 
     /* warm glow behind the tap */
     var glow = new THREE.Sprite(
@@ -408,9 +451,9 @@
       material: cobalt,
       driveMaterial: dark,
       threadR: 4.7,
-      coreR: 4.0,
+      coreR: 4.32,
       threadLen: 46,
-      pitch: 1.3,
+      pitch: 1.15,
       tipLen: 3.0,
       flutes: 3,
       fluteWidth: 0.62,
@@ -666,7 +709,7 @@
       metalness: 0.25,
       roughness: 0.26,
       transparent: true,
-      opacity: 0.2,
+      opacity: 0.24,
       depthWrite: false,
       side: THREE.DoubleSide,
       envMapIntensity: 1.05,
@@ -687,9 +730,11 @@
       envMapIntensity: 1.2
     });
     var chipMat = new THREE.MeshStandardMaterial({
-      color: 0xd3e0ec,
-      metalness: 0.9,
-      roughness: 0.32
+      color: 0xe4edf6,
+      metalness: 0.75,
+      roughness: 0.4,
+      emissive: 0x2b333d,
+      emissiveIntensity: 1
     });
 
     var GREEN = 0x35d17a;
@@ -728,7 +773,7 @@
       return geo;
     }
 
-    function plateMesh(w, d, t, holeR) {
+    function plateMesh(w, d, t, holeR, rimColor) {
       var grp = new THREE.Group();
       var geo = plateGeo(w, d, t, holeR);
 
@@ -740,7 +785,7 @@
       edges.renderOrder = 4;
       grp.add(edges);
 
-      var rimMat = new THREE.MeshBasicMaterial({ color: GREEN, transparent: true, opacity: 0.9 });
+      var rimMat = new THREE.MeshBasicMaterial({ color: rimColor === undefined ? GREEN : rimColor, transparent: true, opacity: 0.9 });
       var rimGeo = new THREE.TorusGeometry(holeR + 0.12, 0.2, 6, 72);
       var rimTop = new THREE.Mesh(rimGeo, rimMat);
       rimTop.rotation.x = -Math.PI / 2;
@@ -804,7 +849,7 @@
     };
 
     function makeChips(n) {
-      var geo = new THREE.TorusGeometry(0.62, 0.17, 5, 10, Math.PI * 1.55);
+      var geo = new THREE.TorusGeometry(0.85, 0.24, 6, 12, Math.PI * 1.6);
       var mesh = new THREE.InstancedMesh(geo, chipMat, n);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.renderOrder = 6;
@@ -833,11 +878,11 @@
 
     function makeAssembly(kind) {
       var group = new THREE.Group();
-      var upper = plateMesh(58, 44, 6, UPPER_HOLE);
+      var upper = plateMesh(58, 44, 6, UPPER_HOLE, 0x7fd6ff);
       upper.grp.position.y = 0;
       group.add(upper.grp);
 
-      var lower = plateMesh(58, 44, 12, LOWER_HOLE);
+      var lower = plateMesh(58, 44, 12, LOWER_HOLE, GREEN);
       lower.grp.position.y = -31;
       group.add(lower.grp);
 
@@ -849,6 +894,19 @@
       var chips = makeChips(18);
       group.add(chips.mesh);
 
+      var labels = new THREE.Group();
+      var labUpper = labelSprite(THREE, '상부 홀 (좁음)', '#7fd6ff');
+      labUpper.position.set(-40, 1, 0);
+      labels.add(labUpper);
+      var labLower = labelSprite(THREE, '하부 홀 (깊음)', '#35d17a');
+      labLower.position.set(-40, -30, 0);
+      labels.add(labLower);
+      var warn = labelSprite(THREE, '샹크 간섭 ✕', '#ff4a2c');
+      warn.position.set(17, 9, 0);
+      warn.visible = false;
+      labels.add(warn);
+      group.add(labels);
+
       var asm = {
         kind: kind,
         group: group,
@@ -856,6 +914,8 @@
         upper: upper,
         lower: lower,
         chips: chips,
+        labels: labels,
+        warn: warn,
         state: { phase: 'idle', t: 0, done: false }
       };
       return asm;
@@ -893,7 +953,9 @@
         var keepY = a.tap.group.position.y;
         a.tap.group.position.y = TIMING[a.kind].end;
         a.group.updateMatrixWorld(true);
-        box.expandByObject(a.group);
+        box.expandByObject(a.upper.grp);
+        box.expandByObject(a.lower.grp);
+        box.expandByObject(a.tap.group);
         a.tap.group.position.y = keepY;
         a.group.updateMatrixWorld(true);
         any = true;
@@ -907,7 +969,7 @@
       var distV = size.y / 2 / Math.tan(vFov / 2);
       var distH = diagXZ / 2 / Math.tan(hFov / 2);
       var dist = Math.max(distV, distH) * 1.12;
-      var dir = new THREE.Vector3(0.52, 0.24, 1).normalize();
+      var dir = new THREE.Vector3(0.5, 0.34, 1).normalize();
       controls.target.copy(centre);
       camera.position.copy(centre).add(dir.multiplyScalar(dist));
       controls.minDistance = dist * 0.45;
@@ -927,7 +989,6 @@
       mode = next;
       diag.mode = next;
 
-      var single = next !== 'compare';
       lnjet.group.visible = next !== 'long';
       longTap.group.visible = next !== 'lnjet';
 
@@ -943,6 +1004,8 @@
         longTap.group.position.set(31, 0, 0);
         longTap.group.scale.setScalar(0.72);
       }
+      lnjet.labels.visible = next !== 'compare';
+      longTap.labels.visible = next !== 'compare';
       userMoved = false;
       controls.autoRotate = !REDUCED;
       fit();
@@ -973,6 +1036,7 @@
         it.life = 0;
       });
       a.chips.mesh.visible = false;
+      if (a.warn) a.warn.visible = false;
     }
 
     function replay() {
@@ -1058,6 +1122,7 @@
             st.phase = 'blocked';
             st.t = 0;
             a.upper.rimMat.color.setHex(RED);
+            if (a.warn) a.warn.visible = true;
             setStatus('상부 홀 간섭 — 하부 홀까지 도달하지 못함', 'bad');
           }
         }
