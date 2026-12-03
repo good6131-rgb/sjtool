@@ -838,7 +838,7 @@
       driveGrain: driveGrain,
       grindMap: grind
     });
-    side.group.position.set(20, -side.total / 2 - 8, 30);
+    side.group.position.set(21, -side.total / 2 + 2, 30);
     side.group.rotation.set(0.04, 0.42, -0.26);
     pivot.add(side.group);
 
