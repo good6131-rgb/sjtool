@@ -347,8 +347,8 @@
    * ------------------------------------------------------------------ */
 
   var FINISH = {
-    bronze: { color: 0x93803f, rough: 0.46, metal: 0.72, clear: 0.12, env: 0.9 },
-    gold: { color: 0xcf9f28, rough: 0.38, metal: 0.78, clear: 0.18, env: 0.95 },
+    bronze: { color: 0x6f6234, rough: 0.4, metal: 0.86, clear: 0.1, env: 1.1 },
+    gold: { color: 0xb8881e, rough: 0.34, metal: 0.86, clear: 0.14, env: 1.05 },
     oxide: { color: 0x41474f, rough: 0.44, metal: 0.78, clear: 0.12, env: 1.05 },
     steel: { color: 0xa9b6c2, rough: 0.28, metal: 1.0, clear: 0.14, env: 1.25 }
   };
@@ -779,8 +779,8 @@
       neckLen: 2.5,
       driveHalf: 4.6,
       driveLen: 13,
-      rowsPerTurn: 28,
-      segA: 136,
+      rowsPerTurn: 36,
+      segA: 148,
       finish: 'bronze',
       shankTint: 'steel',
       mark: ['M16×2  H2', 'IS  HSCO  ZIA'],
@@ -812,8 +812,8 @@
       neckLen: 2,
       driveHalf: 3.05,
       driveLen: 10,
-      rowsPerTurn: 26,
-      segA: 112,
+      rowsPerTurn: 30,
+      segA: 120,
       finish: 'gold',
       shankTint: 'titan',
       mark: ['M10×1.5  H3', 'IS  HSCO  YFK'],
@@ -822,7 +822,7 @@
       grainMap: grain,
       driveGrain: driveGrain
     });
-    side.group.position.set(27, -side.total / 2 - 16, 34);
+    side.group.position.set(21, -side.total / 2 - 14, 34);
     side.group.rotation.set(0.04, 0.42, -0.26);
     pivot.add(side.group);
 
@@ -1036,12 +1036,7 @@
     renderer.toneMappingExposure = 1.05;
 
     var scene = new THREE.Scene();
-    scene.environment = studioEnv(THREE, {
-      top: '#241a17',
-      mid: '#100909',
-      low: '#060303',
-      bottom: '#030202'
-    });
+    scene.environment = studioEnv(THREE);
     if ('environmentIntensity' in scene) scene.environmentIntensity = 1.2;
 
     var camera = new THREE.PerspectiveCamera(32, 1, 1, 6000);
