@@ -1098,9 +1098,6 @@
       fit();
     }
 
-    /* temporary QA hook: lets the tip be inspected from below */
-    diag.heroView = { scene: scene, camera: camera, pivot: pivot };
-
     /* pointer: parallax + drag spin */
     var spin = 0.16;
     var vel = 0;
