@@ -1020,43 +1020,44 @@
 
     var side = buildTap(THREE, {
       name: 'jet-cobalt',
-      threadR: 5,
-      coreR: 4.28,
-      pitch: 1.5,
-      threadLen: 28,
-      runoutLen: 4,
-      tipLen: 4.2,
-      runout: 1.0,
+      threadR: 6,
+      coreR: 5.05,
+      pitch: 1.75,
+      threadLen: 30,
+      runoutLen: 4.5,
+      tipLen: 4.6,
+      runout: 1.1,
       flutes: 3,
       /* JET point cobalt: a narrow, shallow screw groove that leaves the
-         thread almost full (the groove only reaches the crests, never the root),
-         opened out over the lead into a chip pocket */
-      fluteHalf: 0.42,
+         thread almost full (its floor only just reaches the thread root, well
+         above the end of the spiral flute), opened out over the lead into a
+         chip pocket */
+      fluteHalf: 0.45,
       fluteTwist: 0.062,
-      fluteDepth: 0.0,
+      fluteDepth: 0.3,
       fluteOffset: 1.6,
-      pocketLen: 4.2,
-      pocketHalf: 1.45,
-      pocketDepth: 0.5,
+      pocketLen: 4.6,
+      pocketHalf: 1.6,
+      pocketDepth: 0.8,
       pocketSlant: 0.45,
-      shankR: 4,
-      shankLen: 19,
+      shankR: 5,
+      shankLen: 20,
       neckLen: 2.0,
-      driveHalf: 2.85,
-      driveLen: 8.6,
-      driveTrans: 2.4,
+      driveHalf: 3.55,
+      driveLen: 9.6,
+      driveTrans: 2.6,
       rowsPerTurn: 24,
       segA: 100,
       finish: 'cobaltJet',
       shankTint: 'steel',
-      mark: ['M10×1.5  H3', 'IS  HSCO  Z'],
-      markLen: 11,
+      mark: ['M12×1.75  H4', 'IS  HSCO  Z'],
+      markLen: 12,
       markFont: 58,
       grainMap: grain,
       driveGrain: driveGrain,
       grindMap: grind
     });
-    side.group.position.set(21, -side.total / 2 + 2, 30);
+    side.group.position.set(19, -side.total / 2 + 2, 26);
     side.group.rotation.set(0.04, 0.42, -0.26);
     pivot.add(side.group);
 
