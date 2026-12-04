@@ -1721,7 +1721,9 @@
       setStatus(text, tone);
     }
 
-    var mode = 'lnjet';
+    /* only one comparison layout is offered now: the two assemblies side by side */
+    var mode = 'compare';
+    var COMPARE_STATUS = '좌 · 이시하시 LNJET 통과 / 우 · 일반 롱생크 간섭';
     var userMoved = false;
     var playing = true;
 
@@ -1815,19 +1817,6 @@
         if (!userMoved) fit();
       }, 1100);
       replay();
-      if (next === 'compare') setStatus('좌 · 이시하시 LNJET 통과 / 우 · 일반 롱생크 간섭', '');
-      updateButtons();
-    }
-
-    function updateButtons() {
-      var map = { lnjet: 'lnjModeLnjet', long: 'lnjModeLong', compare: 'lnjModeCompare' };
-      Object.keys(map).forEach(function (k) {
-        var b = document.getElementById(map[k]);
-        if (!b) return;
-        var on = k === mode;
-        b.classList.toggle('is-on', on);
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
     }
 
     function resetAssembly(a) {
@@ -1849,7 +1838,10 @@
       playing = true;
       resetAssembly(lnjet);
       resetAssembly(longTap);
-      setStatus('진입 중… 탭이 하부 홀로 내려갑니다', '');
+      setStatus(
+        mode === 'compare' ? COMPARE_STATUS : '진입 중… 탭이 하부 홀로 내려갑니다',
+        ''
+      );
     }
 
     function stepChips(ch, dt, emit) {
@@ -2003,20 +1995,8 @@
     });
 
     /* buttons */
-    var bLn = document.getElementById('lnjModeLnjet');
-    var bLong = document.getElementById('lnjModeLong');
-    var bCmp = document.getElementById('lnjModeCompare');
     var bReplay = document.getElementById('lnjReplay');
-    if (bLn) bLn.addEventListener('click', function () { layout('lnjet'); });
-    if (bLong) bLong.addEventListener('click', function () { layout('long'); });
-    if (bCmp) bCmp.addEventListener('click', function () { layout('compare'); });
-    if (bReplay)
-      bReplay.addEventListener('click', function () {
-        resetAssembly(lnjet);
-        resetAssembly(longTap);
-        playing = true;
-        setStatus('진입 중… 탭이 하부 홀로 내려갑니다', '');
-      });
+    if (bReplay) bReplay.addEventListener('click', function () { replay(); });
 
     watchVisible(host, function (v) {
       visible = v;
@@ -2030,7 +2010,7 @@
     if (toolbar) toolbar.hidden = false;
 
     resize();
-    layout('lnjet');
+    layout('compare');
     resize();
 
     canvas.addEventListener('webglcontextlost', function (e) {
@@ -2051,7 +2031,8 @@
         visible = v;
         if (v) {
           resize();
-          replay();
+          /* entering "3D 보기" always starts from the side-by-side comparison */
+          layout('compare');
         }
       }
     };

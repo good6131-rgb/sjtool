@@ -779,6 +779,12 @@
       color: #8b6f6f; background: #fff; border: 1px solid #eedcdc; border-radius: 999px; padding: 7px 12px;
     }
     .lnj-replay:hover { border-color: #f3b9a9; color: var(--primary); }
+    .lnj-mode {
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+      font-size: 0.75rem; font-weight: 800; color: #8b6f6f;
+      background: #f7eeee; border: 1px solid #eedcdc; border-radius: 999px; padding: 7px 12px;
+    }
+    .lnj-mode i { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 6px rgba(239,67,35,0.5); }
 
     /* ================= Responsive ================= */
     @media (max-width: 1080px) {
@@ -858,6 +864,7 @@
       .lnj-legend { font-size: 0.56rem; gap: 3px 8px; }
       .lnj-toolbar { gap: 6px; margin-bottom: 10px; }
       .seg-btn { font-size: 0.7rem; padding: 6px 9px; }
+      .lnj-mode { font-size: 0.7rem; padding: 6px 10px; }
       .lnj-replay { font-size: 0.7rem; padding: 6px 10px; }
 
       .btn { padding: 12px 18px; font-size: 0.92rem; }
@@ -980,11 +987,7 @@
               <button type="button" class="sc-tab" data-view="3d" aria-pressed="false">3D 보기</button>
             </div>
             <div class="lnj-toolbar" id="lnjToolbar" hidden>
-              <div class="seg" role="group" aria-label="비교 모드">
-                <button type="button" class="seg-btn is-on" id="lnjModeLnjet" data-mode="lnjet" aria-pressed="true">이시하시 롱넥 (LNJET)</button>
-                <button type="button" class="seg-btn" id="lnjModeLong" data-mode="long" aria-pressed="false">일반 롱생크</button>
-                <button type="button" class="seg-btn" id="lnjModeCompare" data-mode="compare" aria-pressed="false">나란히 비교</button>
-              </div>
+              <span class="lnj-mode"><i aria-hidden="true"></i>나란히 비교</span>
               <button type="button" class="lnj-replay" id="lnjReplay">↻ 다시 재생</button>
             </div>
           </div>
@@ -1607,7 +1610,7 @@
       }
     }
   </script>
-  <script type="module" src="js/sjtool3d.js?v=55"></script>
+  <script type="module" src="js/sjtool3d.js?v=56"></script>
 
 </body>
 </html>
