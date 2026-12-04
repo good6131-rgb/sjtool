@@ -398,6 +398,10 @@
     shankTint: 'steel',
     mark: null,
     markLen: 15,
+    /* long-neck taps: the neck itself flares out to the shank diameter, so the
+       black body reaches full width and the bright shank starts on a sharp
+       shoulder — the real LNJET has no silver funnel above the neck */
+    neckFlare: false,
     spin: 0
   };
 
@@ -675,6 +679,40 @@
     return tex;
   }
 
+  /* Oxide-finished square drive: the flats are near-black like the rest of the
+     black-oxide body, and only the milled end face and its chamfer come up
+     bright, exactly as the real taps photograph. */
+  function oxideDriveTexture(THREE) {
+    var W = 64;
+    var H = 256;
+    var c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    var g = c.getContext('2d');
+    var grd = g.createLinearGradient(0, H, 0, 0);
+    grd.addColorStop(0, '#1b1f24');
+    grd.addColorStop(0.55, '#23272d');
+    grd.addColorStop(0.9, '#2b3037');
+    grd.addColorStop(0.915, '#9ea8b4');
+    grd.addColorStop(1, '#b9c2cc');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, W, H);
+
+    for (var i = 0; i < 140; i++) {
+      g.globalAlpha = 0.04 + Math.random() * 0.08;
+      g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,1)' : 'rgba(0,0,0,1)';
+      g.fillRect(Math.random() * W, 0, 0.6 + Math.random() * 1.4, H);
+    }
+    g.globalAlpha = 1;
+
+    var tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
   /* The square drive is milled out of the end of the round shank: over a short
      sweep the full circle becomes a rounded square whose corners still sit on
      the shank diameter, then the flats run out to a chamfered end. No shoulder
@@ -809,6 +847,18 @@
     P(neckR, y0 + 1.0);
     P(neckR, y0 + neckLen - taper + 0.03);
 
+    /* the long-neck body carries the flare in its own (black) metal: a short,
+       gentle taper from the thin neck up to the full shank diameter */
+    if (o.neckFlare) {
+      var flareN = 22;
+      var flareTo = o.shankR * 0.999;
+      for (var fn = 1; fn <= flareN; fn++) {
+        var fp = fn / flareN;
+        var fe = fp * fp * (3 - 2 * fp);
+        P(neckR + (flareTo - neckR) * fe, y0 + neckLen - taper + taper * fp);
+      }
+    }
+
     var neck = new THREE.Mesh(new THREE.LatheGeometry(pts, 72), cutMat);
     neck.name = 'neck';
     group.add(neck);
@@ -833,16 +883,22 @@
        smooth S-curve: vertical where it leaves the neck, vertical again where
        it becomes the straight shank wall, i.e. a filleted shoulder, not a step */
     var shankPts = [];
-    var baseR = neckR * 1.004;
-    var baseY = y0 + neckLen - taper;
-    shankPts.push(new THREE.Vector2(baseR, baseY));
-    var taperN = 18;
-    for (var ti = 1; ti <= taperN; ti++) {
-      var tp = ti / taperN;
-      var ease = tp * tp * (3 - 2 * tp);
-      shankPts.push(
-        new THREE.Vector2(baseR + (o.shankR - baseR) * ease, baseY + taper * tp)
-      );
+    if (o.neckFlare) {
+      /* the shank is a plain cylinder that begins exactly where the black
+         flare ends: full diameter straight away, no funnel */
+      shankPts.push(new THREE.Vector2(o.shankR, y0 + neckLen));
+    } else {
+      var baseR = neckR * 1.004;
+      var baseY = y0 + neckLen - taper;
+      shankPts.push(new THREE.Vector2(baseR, baseY));
+      var taperN = 18;
+      for (var ti = 1; ti <= taperN; ti++) {
+        var tp = ti / taperN;
+        var ease = tp * tp * (3 - 2 * tp);
+        shankPts.push(
+          new THREE.Vector2(baseR + (o.shankR - baseR) * ease, baseY + taper * tp)
+        );
+      }
     }
     shankPts.push(new THREE.Vector2(o.shankR, shankTop - (o.shankEndChamfer || 0)));
     if (o.shankEndChamfer) {
@@ -1468,6 +1524,17 @@
     var grain = streakTexture(THREE, { base: '#8d8d8d', lines: 220 });
     grain.repeat.set(3, 1);
     var drillGrain = streakTexture(THREE, { w: 64, h: 256, base: '#b0b0b0', lines: 100 });
+    /* the square end of these taps is black oxide with a bright milled face */
+    var oxideDrive = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      map: oxideDriveTexture(THREE),
+      metalness: 0.9,
+      roughness: 0.42,
+      clearcoat: 0.18,
+      clearcoatRoughness: 0.4,
+      envMapIntensity: 1.1,
+      roughnessMap: drillGrain
+    });
 
     var GREEN = 0x35d17a;
     var RED = 0xff3b24;
@@ -1544,34 +1611,44 @@
     var UPPER_T = 5;
     var LOWER_T = 10;
     var GAP = 18;
-    var UPPER_HOLE = 3.88; /* Ø7.76 — clears the thread (Ø7.1), not the shank (Ø8.8) */
+    var UPPER_HOLE = 3.63; /* Ø7.26 — clears the thread (Ø7.10) by a hair, not the shank (Ø7.44) */
     var LOWER_HOLE = 3.45; /* Ø6.9 — the thread bites into it */
 
     var UPPER_TOP = 0;
     var LOWER_TOP = -(UPPER_T + GAP);
     var LOWER_BOTTOM = LOWER_TOP - LOWER_T;
 
+    /* Both taps are modelled straight off the pair in the workshop photo: same
+       overall length, same M6 thread, and a slim shank whose diameter is only
+       a hair over the thread's (Ø7.44 against Ø7.10) so the square drive is
+       milled out of the shank end instead of perched on it. */
+    var THREAD_R = 3.55; /* Ø7.10 thread */
+    var SHANK_R = 3.72; /* Ø7.44 shank — 'nearly the same' as the thread */
+    var DRIVE_LEN = 6.4;
     /* tap configurations (mm) */
     var LN_CFG = {
-      threadR: 3.55,
+      threadR: THREAD_R,
       coreR: 3.05,
       pitch: 1.1,
-      threadLen: 14,
-      runoutLen: 2.4,
+      threadLen: 19.5,
+      runoutLen: 2.0,
       tipLen: 3,
       runout: 1,
       flutes: 3,
       fluteHalf: 0.55,
       fluteTwist: 0.22,
       fluteDepth: 1.0,
-      shankR: 4.2,
-      shankLen: 16,
+      shankR: SHANK_R,
+      shankLen: 11.4,
       shankEndChamfer: 0.6,
-      neckR: 1.95,
-      neckLen: 30,
-      taperLen: 5.2,
-      driveHalf: 3.31,
-      driveLen: 7,
+      /* the long neck: thin black oxide, and the black body itself carries the
+         short flare out to the shank so no silver funnel appears */
+      neckR: 2.45,
+      neckLen: 33.5,
+      taperLen: 3.0,
+      neckFlare: true,
+      driveHalf: 2.45,
+      driveLen: DRIVE_LEN,
       driveTrans: 2.0,
       rowsPerTurn: 20,
       segA: 92,
@@ -1582,28 +1659,30 @@
       markFont: 52,
       cutMat: blackOxide,
       grainMap: grain,
-      driveMat: null
+      driveMat: oxideDrive
     };
     var LONG_CFG = {
-      threadR: 3.55,
+      threadR: THREAD_R,
       coreR: 3.05,
       pitch: 1.1,
-      threadLen: 14,
-      runoutLen: 2.4,
+      threadLen: 19.5,
+      runoutLen: 2.0,
       tipLen: 3,
       runout: 1,
       flutes: 3,
       fluteHalf: 0.55,
       fluteTwist: 0.22,
       fluteDepth: 1.0,
-      shankR: 4.4,
-      shankLen: 40,
+      shankR: SHANK_R,
+      /* one straight shank from the square drive down to just above the thread
+         — no step, no neck, exactly as the plain long-shank tap looks */
+      shankLen: 43.1,
       shankEndChamfer: 0.6,
-      neckR: 2.72,
-      neckLen: 3.6,
-      taperLen: 2.4,
-      driveHalf: 3.46,
-      driveLen: 7,
+      neckR: 3.02,
+      neckLen: 1.8,
+      taperLen: 1.1,
+      driveHalf: 2.45,
+      driveLen: DRIVE_LEN,
       driveTrans: 1.9,
       rowsPerTurn: 20,
       segA: 92,
@@ -1614,19 +1693,19 @@
       markFont: 52,
       cutMat: blackOxideB,
       grainMap: grain,
-      driveMat: null
+      driveMat: oxideDrive
     };
 
     /* the thick shank jams in the narrow top hole after the thread has gone
        through; the thin LNJET neck keeps going to the bottom plate and taps
        there, with the tip just clear of it so the chips fall out */
-    var INSERT = 0.9;
+    var INSERT = 0.2;
     function bodyTop(c) {
       return c.threadLen + (c.runoutLen || 0) + Math.max(1.8, c.neckLen || 0);
     }
     var TIMING = {
-      lnjet: { start: 44, end: LOWER_BOTTOM - 1.6, dur: 3.2 },
-      long: { start: 44, end: -bodyTop(LONG_CFG) - INSERT, dur: 2.6 }
+      lnjet: { start: 26, end: LOWER_BOTTOM - 1.6, dur: 3.2 },
+      long: { start: 26, end: -bodyTop(LONG_CFG) - INSERT, dur: 2.6 }
     };
 
     /* a swarf curl: a helix that closes in as it twists, like the chip a
@@ -1727,6 +1806,25 @@
     var longTap = makeAssembly('long');
     scene.add(lnjet.group);
     scene.add(longTap.group);
+
+    diag.lnjetBuild = {
+      lnjet: {
+        total: +lnjet.tap.total.toFixed(2),
+        thread: LN_CFG.threadLen,
+        neck: LN_CFG.neckLen,
+        shank: LN_CFG.shankLen,
+        dia: [+(LN_CFG.threadR * 2).toFixed(2), +(LN_CFG.shankR * 2).toFixed(2), +(LN_CFG.neckR * 2).toFixed(2)]
+      },
+      long: {
+        total: +longTap.tap.total.toFixed(2),
+        thread: LONG_CFG.threadLen,
+        neck: LONG_CFG.neckLen,
+        shank: LONG_CFG.shankLen,
+        dia: [+(LONG_CFG.threadR * 2).toFixed(2), +(LONG_CFG.shankR * 2).toFixed(2), +(LONG_CFG.neckR * 2).toFixed(2)]
+      },
+      upperHole: UPPER_HOLE * 2,
+      lowerHole: LOWER_HOLE * 2
+    };
 
     /* status + toolbar */
     var statusEl = document.getElementById('lnjStatus');
