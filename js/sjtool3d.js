@@ -1033,11 +1033,11 @@
          opened out over the lead into a chip pocket */
       fluteHalf: 0.5,
       fluteTwist: 0.062,
-      fluteDepth: -0.1,
+      fluteDepth: 0.0,
       fluteOffset: 1.6,
       pocketLen: 5.4,
       pocketHalf: 2.1,
-      pocketDepth: 1.1,
+      pocketDepth: 0.75,
       pocketSlant: 0.6,
       shankR: 4,
       shankLen: 19,
