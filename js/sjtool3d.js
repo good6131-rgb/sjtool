@@ -349,8 +349,8 @@
    * ------------------------------------------------------------------ */
 
   var FINISH = {
-    bronze: { color: 0x6d6539, rough: 0.4, metal: 0.55, clear: 0.06, env: 1.05 },
-    gold: { color: 0xb3871f, rough: 0.36, metal: 0.55, clear: 0.08, env: 1.05 },
+    bronze: { color: 0x8b8148, rough: 0.46, metal: 0.35, clear: 0.06, env: 1.0 },
+    gold: { color: 0xc2932a, rough: 0.4, metal: 0.38, clear: 0.08, env: 1.0 },
     oxide: { color: 0x3a4048, rough: 0.48, metal: 0.5, clear: 0.08, env: 0.95 },
     steel: { color: 0xa9b6c2, rough: 0.3, metal: 0.9, clear: 0.12, env: 1.15 }
   };
@@ -558,16 +558,16 @@
     c.height = H;
     var g = c.getContext('2d');
     var grd = g.createLinearGradient(0, H, 0, 0);
-    grd.addColorStop(0, '#b4bec9');
-    grd.addColorStop(0.15, '#7d8896');
-    grd.addColorStop(0.33, '#343f4d');
-    grd.addColorStop(1, '#18222e');
+    grd.addColorStop(0, '#bcc5cf');
+    grd.addColorStop(0.15, '#8b97a6');
+    grd.addColorStop(0.33, '#4b5c72');
+    grd.addColorStop(1, '#2b3a4d');
     g.fillStyle = grd;
     g.fillRect(0, 0, W, H);
 
     for (var i = 0; i < 120; i++) {
       g.globalAlpha = 0.05 + Math.random() * 0.12;
-      g.fillStyle = Math.random() < 0.5 ? '#46553a' : '#1d2c46';
+      g.fillStyle = Math.random() < 0.5 ? '#5c6b45' : '#33496b';
       g.beginPath();
       g.ellipse(
         Math.random() * W,
