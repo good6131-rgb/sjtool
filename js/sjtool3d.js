@@ -1032,14 +1032,14 @@
          thread almost full (its floor only just reaches the thread root, well
          above the end of the spiral flute), opened out over the lead into a
          chip pocket */
-      fluteHalf: 0.45,
-      fluteTwist: 0.062,
-      fluteDepth: 0.3,
+      fluteHalf: 0.42,
+      fluteTwist: 0.058,
+      fluteDepth: 0.15,
       fluteOffset: 1.6,
-      pocketLen: 4.6,
-      pocketHalf: 1.6,
-      pocketDepth: 0.8,
-      pocketSlant: 0.45,
+      pocketLen: 5.6,
+      pocketHalf: 1.85,
+      pocketDepth: 1.05,
+      pocketSlant: 0.6,
       shankR: 5,
       shankLen: 20,
       neckLen: 2.0,
