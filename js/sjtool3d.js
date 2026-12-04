@@ -1029,15 +1029,16 @@
       runout: 1.0,
       flutes: 3,
       /* JET point cobalt: a narrow, shallow screw groove that leaves the
-         thread almost full, opened out over the lead into a chip pocket */
-      fluteHalf: 0.4,
+         thread almost full (the groove only reaches the crests, never the root),
+         opened out over the lead into a chip pocket */
+      fluteHalf: 0.46,
       fluteTwist: 0.062,
-      fluteDepth: 0.4,
+      fluteDepth: -0.45,
       fluteOffset: 1.6,
-      pocketLen: 4.8,
-      pocketHalf: 1.9,
-      pocketDepth: 1.0,
-      pocketSlant: 0.5,
+      pocketLen: 5.0,
+      pocketHalf: 2.0,
+      pocketDepth: 0.85,
+      pocketSlant: 0.55,
       shankR: 4,
       shankLen: 19,
       neckLen: 2.0,
