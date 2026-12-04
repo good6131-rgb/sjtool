@@ -904,7 +904,7 @@
     if (o.shankEndChamfer) {
       /* the top edge is broken so the milled square grows out of a chamfer
          instead of sitting on a bright shoulder ring */
-      shankPts.push(new THREE.Vector2(o.shankR * 0.94, shankTop));
+      shankPts.push(new THREE.Vector2(o.shankEndR || o.shankR * 0.94, shankTop));
     } else {
       shankPts.push(new THREE.Vector2(o.shankR, shankTop));
     }
@@ -957,8 +957,7 @@
         driveLen: o.driveLen,
         driveTrans: o.driveTrans,
         driveStartR: o.driveStartR || o.shankR * (o.shankEndChamfer ? 0.94 : 1)
-      }),
-      driveMat
+      }),      driveMat
     );
     drive.name = 'drive';
     drive.position.y = shankTop - 0.3;
@@ -1641,6 +1640,10 @@
       shankR: SHANK_R,
       shankLen: 11.4,
       shankEndChamfer: 0.6,
+      /* chamfer and drive base share the square's corner radius (4.9 across
+         flats), so the milled square grows out of the shank end cleanly */
+      shankEndR: 3.12,
+      driveStartR: 3.12,
       /* the long neck: thin black oxide, and the black body itself carries the
          short flare out to the shank so no silver funnel appears */
       neckR: 2.45,
@@ -1678,6 +1681,8 @@
          — no step, no neck, exactly as the plain long-shank tap looks */
       shankLen: 43.1,
       shankEndChamfer: 0.6,
+      shankEndR: 3.12,
+      driveStartR: 3.12,
       neckR: 3.02,
       neckLen: 1.8,
       taperLen: 1.1,
