@@ -358,8 +358,8 @@
     bronze: { color: 0x8b8148, rough: 0.46, metal: 0.35, clear: 0.06, env: 1.0 },
     /* cobalt HSS-E: an olive-bronze cutting body, a touch greener and darker
        than a TiN coat, with the ground flutes reading a little brighter */
-    cobalt: { color: 0x7c7434, rough: 0.44, metal: 0.42, clear: 0.05, env: 0.98 },
-    cobaltJet: { color: 0x8f7d3c, rough: 0.42, metal: 0.44, clear: 0.05, env: 1.0 },
+    cobalt: { color: 0x6f6b2e, rough: 0.44, metal: 0.42, clear: 0.05, env: 0.98 },
+    cobaltJet: { color: 0x9b8438, rough: 0.42, metal: 0.44, clear: 0.05, env: 1.0 },
     gold: { color: 0xc2932a, rough: 0.4, metal: 0.38, clear: 0.08, env: 1.0 },
     oxide: { color: 0x3a4048, rough: 0.48, metal: 0.5, clear: 0.08, env: 0.95 },
     steel: { color: 0xa9b6c2, rough: 0.3, metal: 0.9, clear: 0.12, env: 1.15 }
