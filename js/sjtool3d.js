@@ -349,8 +349,8 @@
    * ------------------------------------------------------------------ */
 
   var FINISH = {
-    bronze: { color: 0x5f5836, rough: 0.5, metal: 0.4, clear: 0.06, env: 0.9 },
-    gold: { color: 0xa87c1c, rough: 0.42, metal: 0.45, clear: 0.08, env: 0.9 },
+    bronze: { color: 0x6d6539, rough: 0.4, metal: 0.55, clear: 0.06, env: 1.05 },
+    gold: { color: 0xb3871f, rough: 0.36, metal: 0.55, clear: 0.08, env: 1.05 },
     oxide: { color: 0x3a4048, rough: 0.48, metal: 0.5, clear: 0.08, env: 0.95 },
     steel: { color: 0xa9b6c2, rough: 0.3, metal: 0.9, clear: 0.12, env: 1.15 }
   };
@@ -416,7 +416,7 @@
     var rollen = o.runoutLen || 0;
     var bodyLen = tlen + rollen;
     var tipLen = Math.min(o.tipLen, tlen * 0.5);
-    var crestHalf = 0.075;
+    var crestHalf = 0.085;
     var flutes = o.flutes | 0;
     var rowsPerTurn = o.rowsPerTurn || 24;
     var rows = Math.max(40, Math.round((bodyLen / P) * rowsPerTurn));
@@ -868,12 +868,12 @@
     coolRim.position.set(140, 60, -110);
     scene.add(coolRim);
 
-    var front = new THREE.DirectionalLight(0xffffff, 0.4);
+    var front = new THREE.DirectionalLight(0xffffff, 0.6);
     front.position.set(10, 20, 160);
     scene.add(front);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.12));
-    scene.add(new THREE.HemisphereLight(0xbfd4ee, 0x241010, 0.45));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.24));
+    scene.add(new THREE.HemisphereLight(0xbfd4ee, 0x241010, 0.6));
 
     /* warm glow behind the taps */
     var glow = new THREE.Sprite(
