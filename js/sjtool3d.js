@@ -1032,7 +1032,7 @@
       var hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
       var distV = (framed.sizeY / 2) / Math.tan(vFov / 2);
       var distH = framed.radiusXZ / Math.tan(hFov / 2);
-      var dist = Math.max(distV, distH) * 1.05;
+      var dist = Math.max(distV, distH) * 1.16;
       camera.position.set(0, framed.centre.y + framed.sizeY * 0.015, dist);
       camera.lookAt(0, framed.centre.y, 0);
       camera.near = Math.max(1, dist * 0.08);
@@ -1586,7 +1586,7 @@
       var projH = size.y * Math.cos(elev) + size.z * Math.sin(elev);
       var distV = projH / 2 / Math.tan(vFov / 2);
       var distH = diagXZ / 2 / Math.tan(hFov / 2);
-      var dist = Math.max(distV, distH) * (mode === 'compare' ? 1.13 : 1.09);
+      var dist = Math.max(distV, distH) * (mode === 'compare' ? 1.2 : 1.18);
 
       controls.target.copy(centre);
       camera.position.copy(centre).add(dir.multiplyScalar(dist));
