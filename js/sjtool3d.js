@@ -1015,7 +1015,8 @@
     });
     main.group.position.set(-9, -main.total / 2 + 2, 0);
     main.group.rotation.z = 0.13;
-    main.group.rotation.y = 0.1;
+    /* turn each tap so its flute faces the camera on first sight */
+    main.group.rotation.y = 0.5;
     pivot.add(main.group);
 
     var side = buildTap(THREE, {
@@ -1058,7 +1059,7 @@
       grindMap: grind
     });
     side.group.position.set(19, -side.total / 2 + 2, 26);
-    side.group.rotation.set(0.04, 0.42, -0.26);
+    side.group.rotation.set(0.04, -0.2, -0.26);
     pivot.add(side.group);
 
     /* centre the group so it turns in place */
@@ -1278,7 +1279,7 @@
       if (!dragging) {
         vel *= 0.94;
         spin += vel;
-        if (!REDUCED) spin += dt * 0.17;
+        if (!REDUCED) spin += dt * 0.12;
       }
 
       var targetTiltX = -0.05 - py * 0.1;
