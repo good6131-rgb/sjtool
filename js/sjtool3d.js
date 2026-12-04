@@ -807,18 +807,7 @@
     P(o.coreR * 0.95, y0 + 0.1);
     P(neckR * 1.03, y0 + 0.55);
     P(neckR, y0 + 1.0);
-    P(neckR, y0 + neckLen - taper);
-
-    /* the neck opens out into the shank on a smooth S-curve: vertical where it
-       leaves the neck, vertical again where it meets the shank wall, so the
-       shoulder reads as a fillet instead of a step */
-    var taperN = 16;
-    for (var ti = 1; ti <= taperN; ti++) {
-      var tp = ti / taperN;
-      var ease = tp * tp * (3 - 2 * tp);
-      P(neckR + (o.shankR - neckR) * ease, y0 + neckLen - taper + taper * tp);
-    }
-    P(o.shankR, y0 + neckLen + 0.02);
+    P(neckR, y0 + neckLen - taper + 0.03);
 
     var neck = new THREE.Mesh(new THREE.LatheGeometry(pts, 72), cutMat);
     neck.name = 'neck';
@@ -840,13 +829,23 @@
       });
     shankMat.map.wrapS = THREE.RepeatWrapping;
 
-    var shankY0 = y0 + neckLen - 0.05;
-    var shankH = shankTop - shankY0;
-    var shank = new THREE.Mesh(
-      new THREE.CylinderGeometry(o.shankR, o.shankR * 1.002, shankH, 64, 1, true),
-      shankMat
-    );
-    shank.position.y = shankY0 + shankH / 2;
+    /* the shank is a lathe too, so the same metal can open out of the neck on a
+       smooth S-curve: vertical where it leaves the neck, vertical again where
+       it becomes the straight shank wall, i.e. a filleted shoulder, not a step */
+    var shankPts = [];
+    var baseR = neckR * 1.004;
+    var baseY = y0 + neckLen - taper;
+    shankPts.push(new THREE.Vector2(baseR, baseY));
+    var taperN = 18;
+    for (var ti = 1; ti <= taperN; ti++) {
+      var tp = ti / taperN;
+      var ease = tp * tp * (3 - 2 * tp);
+      shankPts.push(
+        new THREE.Vector2(baseR + (o.shankR - baseR) * ease, baseY + taper * tp)
+      );
+    }
+    shankPts.push(new THREE.Vector2(o.shankR, shankTop));
+    var shank = new THREE.Mesh(new THREE.LatheGeometry(shankPts, 72), shankMat);
     shank.name = 'shank';
     group.add(shank);
 
