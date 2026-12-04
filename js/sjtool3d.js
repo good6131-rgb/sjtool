@@ -1,11 +1,13 @@
 /*!
- * sjtool.kr — Three.js 3D (세진무역상사) · v13
+ * sjtool.kr — Three.js 3D (세진무역상사) · v14
  *
  *  1) Hero showcase : procedural ISHIHASHI JET point taps modelled from the
- *     catalogue photos — 60° ground thread with a flat crest, shallow JET
- *     helical flutes, chamfered lead with a centre hole, undercut neck,
- *     brushed shank with laser marking (M16×2 H2 / IS HSCO ZIA) and a ground
- *     square drive in blued steel.
+ *     catalogue photos — 60° ground thread with a flat crest, deep spiral
+ *     flutes at a 38° helix that run out into a teardrop at the neck, brushed
+ *     shank with laser marking (M16×2 H2 / IS HSCO ZIA) and a square drive
+ *     milled out of the shank end in heat-blued steel.
+ *     Proportions follow the photos: thread ≈ 45% of the overall length,
+ *     shank ≈ 34%, square drive ≈ 14%.
  *  2) LNJET section : interactive long-neck principle viewer — transparent
  *     workpiece with a narrow upper hole and a deep lower hole, comparing the
  *     plain long-shank tap (interference) with the thin-neck LNJET tap
@@ -355,23 +357,25 @@
 
   var TAP_DEFAULTS = {
     threadR: 8,
-    coreR: 6.86,
+    coreR: 6.88,
     pitch: 2,
-    threadLen: 30,
-    tipLen: 6,
-    runout: 0.9,
+    threadLen: 44,
+    runoutLen: 6.5,
+    tipLen: 6.4,
+    runout: 1.6,
     flutes: 3,
-    fluteHalf: 0.6,
-    fluteTwist: 0.05,
-    fluteDepth: 0.42,
-    fluteOffset: 0.7,
+    fluteHalf: 0.8,
+    fluteTwist: 0.098,
+    fluteDepth: 1.25,
+    fluteOffset: 0.9,
     shankR: 6.25,
-    shankLen: 58,
-    neckLen: 2.4,
-    driveHalf: 5,
-    driveLen: 13,
-    rowsPerTurn: 26,
-    segA: 132,
+    shankLen: 33,
+    neckLen: 1.2,
+    driveHalf: 4.5,
+    driveLen: 13.5,
+    driveTrans: 2.6,
+    rowsPerTurn: 30,
+    segA: 128,
     finish: 'bronze',
     shankTint: 'steel',
     mark: null,
@@ -386,7 +390,7 @@
     var d = Math.abs(t - 0.5);
     if (d <= crestHalf) return crestR;
     /* ISO basic profile: flat crest, straight flanks, a flat root land */
-    var rootHalf = crestHalf * 2.1;
+    var rootHalf = crestHalf * 2;
     if (d >= 0.5 - rootHalf) return rootR;
     var k = (d - crestHalf) / (0.5 - rootHalf - crestHalf);
     if (k < 0) k = 0;
@@ -394,17 +398,28 @@
     return crestR - h * k;
   }
 
+  /* Flute cross-section: u is the signed position across the groove, -1..1.
+     A smooth scoop most of the way, but the wall on the cutting side (u < 0)
+     is compressed so the land falls away in a sharp lip, like a ground flute. */
+  function fluteSection(u) {
+    var a = u < 0 ? u / 0.82 : u;
+    var q = a < 0 ? -a : a;
+    if (q >= 1) return 0;
+    return Math.pow(Math.cos(q * Math.PI * 0.5), 0.72);
+  }
+
   function threadGeometry(THREE, o) {
     var P = o.pitch;
     var rootR = o.coreR;
     var crestR = o.threadR;
     var tlen = o.threadLen;
+    var rollen = o.runoutLen || 0;
+    var bodyLen = tlen + rollen;
     var tipLen = Math.min(o.tipLen, tlen * 0.5);
-    var crestHalf = 0.05;
-    var fluteBottom = rootR;
+    var crestHalf = 0.0625;
     var flutes = o.flutes | 0;
     var rowsPerTurn = o.rowsPerTurn || 24;
-    var rows = Math.max(28, Math.round((tlen / P) * rowsPerTurn));
+    var rows = Math.max(40, Math.round((bodyLen / P) * rowsPerTurn));
     var segA = o.segA || 128;
     var runout = o.runout || 0.8;
 
@@ -417,55 +432,68 @@
     var j;
 
     for (i = 0; i <= rows; i++) {
-      var y = (tlen * i) / rows;
+      var y = (bodyLen * i) / rows;
+
+      /* past the last thread the body keeps the flutes, but they narrow and
+         lift out until each one ends in a point: the teardrop runout */
+      var inRun = rollen > 0 && y > tlen;
+      var runT = inRun ? (y - tlen) / rollen : 0;
+      var runFade = inRun ? Math.pow(1 - runT, 0.85) : 1;
 
       /* chamfered lead: the whole profile tapers to the point, so the thread
          crest spirals down the cone like a ground tap */
       var taper = 1;
-      if (y < tipLen) taper = 0.1 + 0.9 * Math.pow(y / tipLen, 0.66);
+      if (!inRun && y < tipLen) taper = 0.17 + 0.83 * Math.pow(y / tipLen, 0.7);
 
-      /* flutes are a little deeper towards the cutting end */
-      var depthNow = o.fluteDepth * (0.78 + 0.34 * (1 - y / tlen));
-      if (y < tipLen * 1.3) depthNow *= 0.35 + 0.65 * (y / (tipLen * 1.3));
-      fluteBottom = rootR - (crestR - rootR) * depthNow;
-
-      /* thread runout into the undercut at the shank end */
+      /* the thread crest runs out into the body just before the neck */
       var runK = 1;
-      var remain = tlen - y;
-      if (remain < runout) runK = 0.34 + 0.66 * (remain / runout);
+      if (!inRun) {
+        var remain = tlen - y;
+        if (remain < runout) runK = 0.06 + 0.94 * (remain / runout);
+      }
+
+      /* flutes are deepest through the thread and lift out across the runout */
+      var depth = o.fluteDepth;
+      if (inRun) depth *= runFade;
+      else depth *= 0.94 + 0.16 * (1 - y / tlen);
+      if (!inRun && y < tipLen * 1.25) depth *= 0.35 + 0.65 * (y / (tipLen * 1.25));
+      var half = o.fluteHalf * (inRun ? Math.pow(1 - runT, 0.6) : 1);
+      var fluteBottom = rootR - (crestR - rootR) * depth;
 
       for (j = 0; j <= segA; j++) {
         var phi = (TAU * j) / segA;
-        var t = y / P + phi / TAU;
-        t = t - Math.floor(t);
+        var r;
 
-        var r = threadRadiusAt(t, rootR, crestR, crestHalf);
+        if (inRun) {
+          r = rootR;
+        } else {
+          var t = y / P + phi / TAU;
+          t = t - Math.floor(t);
+          r = threadRadiusAt(t, rootR, crestR, crestHalf);
+          r = rootR + (r - rootR) * runK;
+          r = r * taper;
+        }
 
-        if (flutes > 0) {
+        if (flutes > 0 && half > 0.004) {
           for (var f = 0; f < flutes; f++) {
             var ang = o.fluteOffset + (TAU * f) / flutes + y * o.fluteTwist;
-            var d = Math.abs(phi - ang);
-            if (d > Math.PI) d = TAU - d;
-            var q = d / o.fluteHalf;
-            if (q < 1) {
-              /* flat-bottomed scoop with crisp edges, like a ground JET flute */
-              var bump = q < 0.52 ? 1 : Math.pow(Math.cos(((q - 0.52) / 0.48) * Math.PI * 0.5), 0.85);
+            var sd = phi - ang;
+            sd -= Math.round(sd / TAU) * TAU;
+            var bump = fluteSection(sd / half);
+            if (bump > 0) {
               var cut = r - (r - fluteBottom) * bump;
               if (cut < r) r = cut;
             }
           }
         }
 
-        /* thread runout into the undercut at the shank end, then the lead taper */
-        r = rootR + (r - rootR) * runK;
-        r = r * taper;
         if (r < 0.06) r = 0.06;
 
         pos[k3++] = Math.cos(phi) * r;
         pos[k3++] = y;
         pos[k3++] = Math.sin(phi) * r;
         uv[k2++] = j / segA;
-        uv[k2++] = y / tlen;
+        uv[k2++] = y / bodyLen;
       }
     }
 
@@ -518,30 +546,125 @@
     return grp;
   }
 
-  function squareDriveGeometry(THREE, half, len) {
-    var r = Math.min(half * 0.18, 1.1);
-    var s = new THREE.Shape();
-    s.moveTo(-half + r, -half);
-    s.lineTo(half - r, -half);
-    s.quadraticCurveTo(half, -half, half, -half + r);
-    s.lineTo(half, half - r);
-    s.quadraticCurveTo(half, half, half - r, half);
-    s.lineTo(-half + r, half);
-    s.quadraticCurveTo(-half, half, -half, half - r);
-    s.lineTo(-half, -half + r);
-    s.quadraticCurveTo(-half, -half, -half + r, -half);
+  /* Heat-blued steel for the milled square: bright where it grows out of the
+     shank, mottled blue-black across the flats. */
+  function bluedTexture(THREE) {
+    var W = 256;
+    var H = 512;
+    var c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    var g = c.getContext('2d');
+    var grd = g.createLinearGradient(0, H, 0, 0);
+    grd.addColorStop(0, '#b4bec9');
+    grd.addColorStop(0.15, '#7d8896');
+    grd.addColorStop(0.33, '#343f4d');
+    grd.addColorStop(1, '#18222e');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, W, H);
 
-    var geo = new THREE.ExtrudeGeometry(s, {
-      depth: len,
-      bevelEnabled: true,
-      bevelSize: 0.32,
-      bevelThickness: 0.32,
-      bevelSegments: 2,
-      curveSegments: 5,
-      steps: 1
-    });
-    geo.rotateX(-Math.PI / 2);
+    for (var i = 0; i < 120; i++) {
+      g.globalAlpha = 0.05 + Math.random() * 0.12;
+      g.fillStyle = Math.random() < 0.5 ? '#46553a' : '#1d2c46';
+      g.beginPath();
+      g.ellipse(
+        Math.random() * W,
+        H * 0.1 + Math.random() * H * 0.9,
+        12 + Math.random() * 46,
+        14 + Math.random() * 70,
+        Math.random() * Math.PI,
+        0,
+        TAU
+      );
+      g.fill();
+    }
+
+    for (var s = 0; s < 240; s++) {
+      g.globalAlpha = 0.04 + Math.random() * 0.1;
+      g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,1)' : 'rgba(0,0,0,1)';
+      g.fillRect(Math.random() * W, 0, 0.6 + Math.random() * 1.6, H);
+    }
+    g.globalAlpha = 1;
+
+    var tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  /* The square drive is milled out of the end of the round shank: over a short
+     sweep the full circle becomes a rounded square whose corners still sit on
+     the shank diameter, then the flats run out to a chamfered end. No shoulder
+     ring, no block sitting on top — the flats simply grow out of the shank. */
+  function driveGeometry(THREE, o) {
+    var half = o.driveHalf;
+    var startR = o.driveStartR || o.shankR || half * 1.414;
+    var len = o.driveLen;
+    var trans = Math.min(o.driveTrans || len * 0.22, len * 0.5);
+    var cham = Math.min(0.95, len * 0.1);
+    var rows = 40;
+    var segA = 96;
+    var pos = new Float32Array((rows + 2) * (segA + 1) * 3);
+    var uv = new Float32Array((rows + 2) * (segA + 1) * 2);
+    var idx = [];
+    var k3 = 0;
+    var k2 = 0;
+    var i;
+    var j;
+
+    for (i = 0; i <= rows; i++) {
+      var y = (len * i) / rows;
+      var t = trans > 0 ? Math.min(1, y / trans) : 1;
+      var s = t * t * (3 - 2 * t);
+      var h = startR + (half - startR) * s;
+      var n = 2 + 4.5 * s;
+      var k = 1;
+      if (y > len - cham) k = 1 - 0.13 * ((y - (len - cham)) / cham);
+
+      for (j = 0; j <= segA; j++) {
+        var phi = (TAU * j) / segA;
+        var cs = Math.abs(Math.cos(phi));
+        var sn = Math.abs(Math.sin(phi));
+        var rr = h * Math.pow(Math.pow(cs, n) + Math.pow(sn, n), -1 / n) * k;
+        pos[k3++] = Math.cos(phi) * rr;
+        pos[k3++] = y;
+        pos[k3++] = Math.sin(phi) * rr;
+        uv[k2++] = j / segA;
+        uv[k2++] = y / len;
+      }
+    }
+
+    var row = segA + 1;
+    for (var a = 0; a < rows; a++) {
+      for (var b = 0; b < segA; b++) {
+        var p0 = a * row + b;
+        var p1 = p0 + 1;
+        var p2 = p0 + row;
+        var p3 = p2 + 1;
+        idx.push(p0, p2, p1, p1, p2, p3);
+      }
+    }
+
+    /* flat end face */
+    var centre = rows + 1;
+    pos[k3++] = 0;
+    pos[k3++] = len;
+    pos[k3++] = 0;
+    uv[k2++] = 0.5;
+    uv[k2++] = 1;
+    var ring = rows * row;
+    for (var e = 0; e < segA; e++) {
+      idx.push(centre, ring + e + 1, ring + e);
+    }
+
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setIndex(idx);
     geo.computeVertexNormals();
+    geo.computeBoundingSphere();
     return geo;
   }
 
@@ -583,28 +706,31 @@
     thread.name = 'thread';
     group.add(thread);
 
-    o.tipFaceR = o.threadR * 0.105;
+    o.tipFaceR = o.threadR * 0.16;
     var tip = tipParts(THREE, o, cutMat);
     tip.position.y = 0;
     group.add(tip);
 
-    var y0 = o.threadLen;
+    var y0 = o.threadLen + (o.runoutLen || 0);
     var pts = [];
     function P(r, y) {
       pts.push(new THREE.Vector2(Math.max(r, 0.001), y));
     }
 
-    var neckR = o.neckR || o.coreR * 0.9;
-    var shankTop = y0 + o.neckLen + o.shankLen;
+    var neckR = o.neckR || o.coreR * 0.97;
+    var neckLen = Math.max(1.8, o.neckLen);
+    var shankTop = y0 + neckLen + o.shankLen;
+    var lip = Math.min(0.9, neckLen * 0.4);
 
-    P(o.coreR * 0.99, y0);
-    P(neckR * 1.06, y0 + 0.28);
-    P(neckR, y0 + 0.62);
-    P(neckR, y0 + o.neckLen - 1.9);
-    P(neckR + (o.shankR - neckR) * 0.16, y0 + o.neckLen - 1.05);
-    P(neckR + (o.shankR - neckR) * 0.62, y0 + o.neckLen - 0.42);
-    P(o.shankR * 0.995, y0 + o.neckLen - 0.06);
-    P(o.shankR, y0 + o.neckLen + 0.02);
+    P(o.coreR * 0.995, y0);
+    P(o.coreR * 0.995, y0 + 0.1);
+    P(neckR * 1.03, y0 + 0.55);
+    P(neckR, y0 + 1.0);
+    P(neckR, y0 + neckLen - lip);
+    P(neckR + (o.shankR - neckR) * 0.2, y0 + neckLen - lip * 0.66);
+    P(neckR + (o.shankR - neckR) * 0.68, y0 + neckLen - lip * 0.26);
+    P(o.shankR * 0.996, y0 + neckLen - 0.06);
+    P(o.shankR, y0 + neckLen + 0.02);
 
     var neck = new THREE.Mesh(new THREE.LatheGeometry(pts, 72), cutMat);
     neck.name = 'neck';
@@ -626,7 +752,7 @@
       });
     shankMat.map.wrapS = THREE.RepeatWrapping;
 
-    var shankY0 = y0 + o.neckLen - 0.05;
+    var shankY0 = y0 + neckLen - 0.05;
     var shankH = shankTop - shankY0;
     var shank = new THREE.Mesh(
       new THREE.CylinderGeometry(o.shankR, o.shankR * 1.002, shankH, 64, 1, true),
@@ -654,38 +780,41 @@
         new THREE.CylinderGeometry(o.shankR * 1.004, o.shankR * 1.004, o.markLen, 64, 1, true),
         markMat
       );
-      mark.position.y = y0 + o.neckLen + o.markLen / 2 + 1.2;
+      mark.position.y = y0 + neckLen + o.markLen / 2 + 1.2;
       mark.rotation.y = -Math.PI / 2;
       mark.renderOrder = 2;
       group.add(mark);
     }
 
-    /* blued square drive */
-    var driveCirc = o.driveHalf * Math.SQRT2;
-    var shoulderH = 0.9;
-    var shoulder = new THREE.Mesh(
-      new THREE.CylinderGeometry(driveCirc * 0.995, o.shankR * 0.999, shoulderH, 48, 1, false),
-      darkMat
-    );
-    shoulder.position.y = shankTop + shoulderH / 2;
-    group.add(shoulder);
-
+    /* the square drive is milled straight into the end of the shank, so its
+       flats grow out of the round section instead of sitting on a shoulder */
     var driveMat =
       o.driveMat ||
       new THREE.MeshPhysicalMaterial({
-        color: 0x1d232e,
-        metalness: 0.95,
-        roughness: 0.44,
-        clearcoat: 0.12,
-        envMapIntensity: 0.9,
+        color: 0xffffff,
+        map: bluedTexture(THREE),
+        metalness: 0.92,
+        roughness: 0.4,
+        clearcoat: 0.22,
+        clearcoatRoughness: 0.34,
+        envMapIntensity: 1.15,
         roughnessMap: o.driveGrain || null
       });
 
-    var drive = new THREE.Mesh(squareDriveGeometry(THREE, o.driveHalf, o.driveLen), driveMat);
-    drive.position.y = shankTop + shoulderH;
+    var drive = new THREE.Mesh(
+      driveGeometry(THREE, {
+        driveHalf: o.driveHalf,
+        driveLen: o.driveLen,
+        driveTrans: o.driveTrans,
+        driveStartR: o.shankR
+      }),
+      driveMat
+    );
+    drive.name = 'drive';
+    drive.position.y = shankTop - 0.3;
     group.add(drive);
 
-    var total = shankTop + shoulderH + o.driveLen;
+    var total = shankTop + o.driveLen - 0.3;
 
     return {
       group: group,
@@ -693,7 +822,7 @@
       shankTop: shankTop,
       total: total,
       shankStart: y0 + o.neckLen,
-      radius: Math.max(o.threadR, o.shankR, driveCirc)
+      radius: Math.max(o.threadR, o.shankR, o.driveHalf * 1.42)
     };
   }
 
@@ -780,21 +909,23 @@
       threadR: 8,
       coreR: 6.88,
       pitch: 2,
-      threadLen: 30,
+      threadLen: 44,
+      runoutLen: 6.5,
       tipLen: 6.4,
-      runout: 0.95,
+      runout: 1.6,
       flutes: 3,
-      fluteHalf: 0.66,
-      fluteTwist: 0.052,
-      fluteDepth: 0.62,
+      fluteHalf: 0.8,
+      fluteTwist: 0.098,
+      fluteDepth: 1.25,
       fluteOffset: 0.9,
       shankR: 6.25,
-      shankLen: 58,
-      neckLen: 2.5,
-      driveHalf: 4.6,
-      driveLen: 13,
-      rowsPerTurn: 36,
-      segA: 148,
+      shankLen: 33,
+      neckLen: 2.0,
+      driveHalf: 4.5,
+      driveLen: 13.5,
+      driveTrans: 2.6,
+      rowsPerTurn: 30,
+      segA: 128,
       finish: 'bronze',
       shankTint: 'steel',
       mark: ['M16×2  H2', 'IS  HSCO  ZIA'],
@@ -814,21 +945,23 @@
       threadR: 5,
       coreR: 4.28,
       pitch: 1.5,
-      threadLen: 22,
-      tipLen: 5,
-      runout: 0.8,
+      threadLen: 28,
+      runoutLen: 4,
+      tipLen: 4.6,
+      runout: 1.2,
       flutes: 3,
-      fluteHalf: 0.64,
-      fluteTwist: 0.062,
-      fluteDepth: 0.6,
+      fluteHalf: 0.8,
+      fluteTwist: 0.156,
+      fluteDepth: 1.25,
       fluteOffset: 1.6,
       shankR: 4,
-      shankLen: 40,
-      neckLen: 2,
-      driveHalf: 3.05,
-      driveLen: 10,
+      shankLen: 21,
+      neckLen: 2.0,
+      driveHalf: 2.85,
+      driveLen: 8,
+      driveTrans: 1.9,
       rowsPerTurn: 30,
-      segA: 120,
+      segA: 112,
       finish: 'gold',
       shankTint: 'titan',
       mark: ['M10×1.5  H3', 'IS  HSCO  YFK'],
@@ -1098,7 +1231,7 @@
       metalness: 0.22,
       roughness: 0.24,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.18,
       depthWrite: false,
       side: THREE.FrontSide,
       envMapIntensity: 1.05,
@@ -1123,11 +1256,12 @@
       envMapIntensity: 1.3
     });
     var chipMat = new THREE.MeshStandardMaterial({
-      color: 0xe4edf6,
-      metalness: 0.75,
-      roughness: 0.4,
-      emissive: 0x2b333d,
-      emissiveIntensity: 1
+      color: 0xe9f0f8,
+      metalness: 0.9,
+      roughness: 0.3,
+      emissive: 0x323a45,
+      emissiveIntensity: 1,
+      envMapIntensity: 1.5
     });
     var grain = streakTexture(THREE, { base: '#8d8d8d', lines: 220 });
     grain.repeat.set(3, 1);
@@ -1202,34 +1336,45 @@
       return { grp: grp, mesh: mesh, rimTop: rimTop, rimMat: rimMat };
     }
 
-    /* workpiece: 58 x 44 mm plates */
-    var UPPER_HOLE = 4.0;
-    var LOWER_HOLE = 3.85;
+    /* workpiece: two 58 x 44 mm plates with a gap between them */
+    var PLATE_W = 58;
+    var PLATE_D = 44;
+    var UPPER_T = 5;
+    var LOWER_T = 10;
+    var GAP = 18;
+    var UPPER_HOLE = 4.0; /* Ø8.0 — clears the thread (Ø7.1), not the shank (Ø9.5) */
+    var LOWER_HOLE = 3.45; /* Ø6.9 — the thread bites into it */
+
+    var UPPER_TOP = 0;
+    var LOWER_TOP = -(UPPER_T + GAP);
+    var LOWER_BOTTOM = LOWER_TOP - LOWER_T;
 
     /* tap configurations (mm) */
     var LN_CFG = {
       threadR: 3.55,
-      coreR: 2.98,
+      coreR: 3.05,
       pitch: 1.1,
-      threadLen: 19,
-      tipLen: 3.6,
-      runout: 0.6,
+      threadLen: 14,
+      runoutLen: 2.4,
+      tipLen: 3,
+      runout: 1,
       flutes: 3,
-      fluteHalf: 0.62,
-      fluteTwist: 0.06,
-      fluteDepth: 0.58,
+      fluteHalf: 0.8,
+      fluteTwist: 0.22,
+      fluteDepth: 1.25,
       shankR: 4.75,
-      shankLen: 17,
-      neckR: 1.92,
-      neckLen: 26,
-      driveHalf: 3.8,
-      driveLen: 8,
-      rowsPerTurn: 22,
-      segA: 96,
+      shankLen: 16,
+      neckR: 1.95,
+      neckLen: 30,
+      driveHalf: 3.4,
+      driveLen: 7,
+      driveTrans: 1.8,
+      rowsPerTurn: 26,
+      segA: 104,
       finish: 'oxide',
       shankTint: 'steel',
       mark: ['LNJET', 'M6  IS'],
-      markLen: 7,
+      markLen: 6,
       markFont: 52,
       cutMat: blackOxide,
       grainMap: grain,
@@ -1237,40 +1382,65 @@
     };
     var LONG_CFG = {
       threadR: 3.55,
-      coreR: 2.98,
+      coreR: 3.05,
       pitch: 1.1,
-      threadLen: 19,
-      tipLen: 3.6,
-      runout: 0.6,
+      threadLen: 14,
+      runoutLen: 2.4,
+      tipLen: 3,
+      runout: 1,
       flutes: 3,
-      fluteHalf: 0.64,
-      fluteTwist: 0.075,
-      fluteDepth: 0.6,
+      fluteHalf: 0.8,
+      fluteTwist: 0.22,
+      fluteDepth: 1.25,
       shankR: 4.75,
-      shankLen: 46,
-      neckLen: 1.6,
-      driveHalf: 3.8,
-      driveLen: 8,
-      rowsPerTurn: 22,
-      segA: 96,
+      shankLen: 40,
+      neckLen: 1.8,
+      driveHalf: 3.4,
+      driveLen: 7,
+      driveTrans: 1.8,
+      rowsPerTurn: 26,
+      segA: 104,
       finish: 'oxide',
       shankTint: 'steel',
       mark: ['LONG', 'M6  IS'],
-      markLen: 7,
+      markLen: 6,
       markFont: 52,
       cutMat: blackOxideB,
       grainMap: grain,
       driveMat: null
     };
 
-    /* plate 1 top face y=+3 / plate 2 top face y=-25, bottom y=-37 */
+    /* the thick shank jams in the narrow top hole after the thread has gone
+       through; the thin LNJET neck keeps going to the bottom plate and taps
+       there, with the tip just clear of it so the chips fall out */
+    var INSERT = 0.35;
+    function bodyTop(c) {
+      return c.threadLen + (c.runoutLen || 0) + Math.max(1.8, c.neckLen || 0);
+    }
     var TIMING = {
-      lnjet: { start: 50, end: -38.4, dur: 3.4 },
-      long: { start: 56, end: -18.0, dur: 2.7 }
+      lnjet: { start: 60, end: LOWER_BOTTOM - 1.6, dur: 3.4 },
+      long: { start: 60, end: -bodyTop(LONG_CFG) - INSERT, dur: 2.7 }
     };
 
+    /* a swarf curl: a helix that closes in as it twists, like the chip a
+       spiral-flute tap pushes out of the bottom of the hole */
+    function chipCurlGeometry() {
+      var pts = [];
+      var N = 44;
+      for (var i = 0; i <= N; i++) {
+        var t = i / N;
+        var a = t * TAU * 2.35;
+        var rad = 0.92 * (1 - 0.5 * t);
+        pts.push(new THREE.Vector3(Math.cos(a) * rad, (t - 0.5) * 1.7, Math.sin(a) * rad));
+      }
+      var curve = new THREE.CatmullRomCurve3(pts);
+      var geo = new THREE.TubeGeometry(curve, 56, 0.21, 5, false);
+      geo.scale(1.25, 1.25, 1.25);
+      return geo;
+    }
+
     function makeChips(n) {
-      var geo = new THREE.TorusGeometry(1.0, 0.26, 6, 12, Math.PI * 1.6);
+      var geo = chipCurlGeometry();
       var mesh = new THREE.InstancedMesh(geo, chipMat, n);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.renderOrder = 6;
@@ -1288,7 +1458,7 @@
         });
       }
       var hidden = new THREE.Object3D();
-      hidden.position.set(0, -37.5, 0);
+      hidden.position.set(0, LOWER_BOTTOM - 0.5, 0);
       hidden.scale.setScalar(0.0001);
       hidden.updateMatrix();
       for (var h = 0; h < n; h++) mesh.setMatrixAt(h, hidden.matrix);
@@ -1301,12 +1471,12 @@
 
     function makeAssembly(kind) {
       var group = new THREE.Group();
-      var upper = plateMesh(58, 44, 6, UPPER_HOLE, 0x5ec8ff);
-      upper.grp.position.y = 0;
+      var upper = plateMesh(PLATE_W, PLATE_D, UPPER_T, UPPER_HOLE, 0x5ec8ff);
+      upper.grp.position.y = UPPER_TOP - UPPER_T / 2;
       group.add(upper.grp);
 
-      var lower = plateMesh(58, 44, 12, LOWER_HOLE, 0x3ddc86);
-      lower.grp.position.y = -31;
+      var lower = plateMesh(PLATE_W, PLATE_D, LOWER_T, LOWER_HOLE, 0x3ddc86);
+      lower.grp.position.y = LOWER_TOP - LOWER_T / 2;
       group.add(lower.grp);
 
       var cfg = Object.assign({}, kind === 'lnjet' ? LN_CFG : LONG_CFG, { driveGrain: drillGrain });
@@ -1314,21 +1484,21 @@
       tap.group.position.y = TIMING[kind].start;
       group.add(tap.group);
 
-      var chips = makeChips(24);
+      var chips = makeChips(40);
       group.add(chips.mesh);
 
       var labels = new THREE.Group();
       var labUpper = labelSprite(THREE, '상부 홀 (좁음)', '#5ec8ff');
       labUpper.scale.multiplyScalar(labelScale);
-      labUpper.position.set(-33 * labelScale, 2.8, 0);
+      labUpper.position.set(-33 * labelScale, UPPER_TOP - UPPER_T / 2, 0);
       labels.add(labUpper);
       var labLower = labelSprite(THREE, '하부 홀 (깊음)', '#3ddc86');
       labLower.scale.multiplyScalar(labelScale);
-      labLower.position.set(-33 * labelScale, -28.2, 0);
+      labLower.position.set(-33 * labelScale, LOWER_TOP - LOWER_T / 2, 0);
       labels.add(labLower);
-      var warn = labelSprite(THREE, '샹크 간섭 ✕', '#ff4a2c');
+      var warn = labelSprite(THREE, '상부 홀에서 샹크 걸림 ✕', '#ff4a2c');
       warn.scale.multiplyScalar(labelScale);
-      warn.position.set(17 * labelScale, 9, 0);
+      warn.position.set(16 * labelScale, 8, 0);
       warn.visible = false;
       labels.add(warn);
       group.add(labels);
@@ -1495,12 +1665,22 @@
 
     function stepChips(ch, dt, emit) {
       var dummy = ch.dummy;
+      /* a steady stream of curls out of the hole, not one burst */
+      ch.acc = (ch.acc || 0) + (emit ? dt : 0);
+      var budget = 0;
+      if (emit) {
+        budget = Math.floor(ch.acc / 0.055);
+        ch.acc -= budget * 0.055;
+        if (budget > 6) budget = 6;
+      }
       for (var i = 0; i < ch.n; i++) {
         var it = ch.items[i];
         if (!it.active) {
-          if (emit) spawnAt(ch, i);
-          else {
-            dummy.position.set(0, -37.5, 0);
+          if (budget > 0) {
+            spawnAt(ch, i);
+            budget--;
+          } else {
+            dummy.position.set(0, LOWER_BOTTOM - 0.5, 0);
             dummy.scale.setScalar(0.0001);
             dummy.updateMatrix();
             ch.mesh.setMatrixAt(i, dummy.matrix);
@@ -1514,9 +1694,9 @@
         it.r.y += it.spin.y * dt;
         it.r.z += it.spin.z * dt;
         it.life += dt;
-        if (it.p.y < -66 || it.life > 3.4) {
+        if (it.p.y < LOWER_BOTTOM - 28 || it.life > 3.4) {
           it.active = false;
-          dummy.position.set(0, -37.5, 0);
+          dummy.position.set(0, LOWER_BOTTOM - 0.5, 0);
           dummy.scale.setScalar(0.0001);
         } else {
           dummy.position.copy(it.p);
@@ -1532,12 +1712,12 @@
     function spawnAt(ch, index) {
       var it = ch.items[index];
       var ang = Math.random() * TAU;
-      var rad = Math.random() * 2.6;
-      it.p.set(Math.cos(ang) * rad, -37.4, Math.sin(ang) * rad);
+      var rad = Math.random() * 2.2;
+      it.p.set(Math.cos(ang) * rad, LOWER_BOTTOM - 0.8, Math.sin(ang) * rad);
       it.v.set(
-        Math.cos(ang) * (0.5 + Math.random() * 1.2),
-        -5 - Math.random() * 5,
-        Math.sin(ang) * (0.5 + Math.random() * 1.2)
+        Math.cos(ang) * (0.6 + Math.random() * 1.4),
+        -4 - Math.random() * 5,
+        Math.sin(ang) * (0.6 + Math.random() * 1.4)
       );
       it.r.set(Math.random() * TAU, Math.random() * TAU, Math.random() * TAU);
       it.spin.set((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9);
