@@ -710,12 +710,29 @@
       border-radius: 999px; padding: 3px 8px; letter-spacing: 0.1em;
     }
     .sc-hint {
-      position: absolute; left: 50%; bottom: 11px; transform: translateX(-50%);
+      position: absolute; left: 11px; top: 33px;
       font-size: 0.62rem; font-weight: 700; color: #efded9; background: rgba(8,5,5,0.5);
       border: 1px solid rgba(255,255,255,0.10); border-radius: 999px; padding: 3px 10px;
       pointer-events: none; transition: opacity 0.5s ease; white-space: nowrap;
     }
     .sc-hint.is-off { opacity: 0; }
+    /* two-tap identification chips, placed by js/sjtool3d.js under each tap */
+    .sc-tags { position: absolute; inset: 0; pointer-events: none; }
+    .sc-tagitem {
+      position: absolute; left: 0; top: 0;
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px 3px 8px; border-radius: 999px;
+      font-size: 0.6rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25;
+      color: #ffe7dd; background: rgba(9,5,5,0.66);
+      border: 1px solid rgba(255,255,255,0.17);
+      box-shadow: 0 2px 9px rgba(0,0,0,0.42);
+      white-space: nowrap; opacity: 0; transition: opacity 0.4s ease;
+      will-change: transform;
+    }
+    .sc-tagitem.is-on { opacity: 1; }
+    .sc-tagitem i { width: 6px; height: 6px; border-radius: 50%; display: block; flex: 0 0 auto; }
+    .sc-tagitem[data-tag="spiral"] i { background: #cdc070; box-shadow: 0 0 7px rgba(205,192,112,0.9); }
+    .sc-tagitem[data-tag="jet"] i { background: #e0b878; box-shadow: 0 0 7px rgba(224,184,120,0.9); }
 
     .hf-viewer {
       position: relative; margin: 0 0 10px; border-radius: 12px; overflow: hidden;
@@ -810,6 +827,9 @@
       .sc-foot { font-size: 0.655rem; margin-top: 9px; }
       .sc-foot span:first-child { max-width: 60%; line-height: 1.35; }
       .sc-foot a { font-size: 0.675rem; }
+      .sc-tagitem { font-size: 0.55rem; padding: 3px 8px 3px 7px; gap: 4px; }
+      .sc-tagitem i { width: 5px; height: 5px; }
+      .sc-hint { font-size: 0.58rem; top: 31px; }
 
       .hero-feature { margin-top: 16px; order: 3; }
       .hero-showcase { order: 2; }
@@ -925,10 +945,14 @@
         </div>
 
         <div class="sc-stage" id="hero3d" hidden>
-          <canvas id="hero3dCanvas" role="img" aria-label="이시하시 JET 포인트탭 3D 모델 — 마우스나 손가락으로 드래그해 회전할 수 있습니다">이시하시 JET 포인트탭 3D 모델</canvas>
+          <canvas id="hero3dCanvas" role="img" aria-label="이시하시 코발트 스파이럴탭과 JET 포인트 코발트탭 3D 모델 — 마우스나 손가락으로 드래그해 회전할 수 있습니다">이시하시 코발트 스파이럴탭·JET 포인트 코발트탭 3D 모델</canvas>
           <div class="sc-hud" aria-hidden="true">
             <span class="chip">JET POINT TAP · 3D</span>
             <span class="chip">HSCO-42</span>
+          </div>
+          <div class="sc-tags" id="heroTags">
+            <span class="sc-tagitem" data-tag="spiral"><i aria-hidden="true"></i>COBALT 스파이럴</span>
+            <span class="sc-tagitem" data-tag="jet"><i aria-hidden="true"></i>JET 포인트 코발트</span>
           </div>
           <div class="sc-hint" id="heroHint">드래그해서 돌려 보세요</div>
         </div>
@@ -1583,7 +1607,7 @@
       }
     }
   </script>
-  <script type="module" src="js/sjtool3d.js?v=43"></script>
+  <script type="module" src="js/sjtool3d.js?v=44"></script>
 
 </body>
 </html>

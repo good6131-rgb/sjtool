@@ -1,12 +1,17 @@
 /*!
- * sjtool.kr — Three.js 3D (세진무역상사) · v15
+ * sjtool.kr — Three.js 3D (세진무역상사) · v16
  *
- *  1) Hero showcase : procedural ISHIHASHI JET point taps modelled from the
- *     catalogue photos — 60° ground thread with a flat crest, a short 45° lead
- *     chamfer cut square so the tip ends on a flat face, deep spiral
- *     flutes at a 38° helix that run out into a teardrop at the neck, brushed
- *     shank with laser marking (M16×2 H2 / IS HSCO ZIA) and a square drive
- *     milled out of the shank end in heat-blued steel.
+ *  1) Hero showcase : two procedural ISHIHASHI cobalt taps, modelled from the
+ *     catalogue pairs — 60° ground thread with a flat crest, a short 45° lead
+ *     chamfer cut square so the tip ends on a flat face, brushed shank with
+ *     laser marking and a square drive milled out of the shank end in
+ *     heat-blued steel.
+ *       · COBALT 스파이럴탭  : deep, wide 38° spiral flutes that run out into a
+ *         teardrop at the neck — the crest is almost fully cut away.
+ *       · JET 포인트 코발트탭: the same helix but a much shallower, narrower
+ *         screw groove, so the thread stays full and solid; over the lead
+ *         3–4 threads a wide, gently slanted JET chip pocket opens up, and the
+ *         narrow groove above it eases out at the neck.
  *     Proportions follow the photos: thread ≈ 45% of the overall length,
  *     shank ≈ 34%, square drive ≈ 14%.
  *  2) LNJET section : interactive long-neck principle viewer — transparent
@@ -351,6 +356,10 @@
 
   var FINISH = {
     bronze: { color: 0x8b8148, rough: 0.46, metal: 0.35, clear: 0.06, env: 1.0 },
+    /* cobalt HSS-E: an olive-bronze cutting body, a touch greener and darker
+       than a TiN coat, with the ground flutes reading a little brighter */
+    cobalt: { color: 0x7c7434, rough: 0.44, metal: 0.42, clear: 0.05, env: 0.98 },
+    cobaltJet: { color: 0x8f7d3c, rough: 0.42, metal: 0.44, clear: 0.05, env: 1.0 },
     gold: { color: 0xc2932a, rough: 0.4, metal: 0.38, clear: 0.08, env: 1.0 },
     oxide: { color: 0x3a4048, rough: 0.48, metal: 0.5, clear: 0.08, env: 0.95 },
     steel: { color: 0xa9b6c2, rough: 0.3, metal: 0.9, clear: 0.12, env: 1.15 }
@@ -369,6 +378,11 @@
     fluteTwist: 0.098,
     fluteDepth: 1.0,
     fluteOffset: 0.9,
+    pocketLen: 0,
+    pocketHalf: 1,
+    pocketDepth: 1,
+    pocketSlant: 0,
+    pocketPhase: 0,
     shankR: 6.25,
     shankLen: 33,
     neckLen: 1.2,
@@ -464,7 +478,11 @@
       else depth *= 0.94 + 0.16 * (1 - y / tlen);
       if (!inRun && y < tipLen) depth *= 0.5 + 0.5 * Math.min(1, y / (tipLen * 0.8));
       var half = o.fluteHalf * (inRun ? Math.pow(1 - runT, 0.6) : 1);
-      var fluteBottom = rootR - (crestR - rootR) * depth;
+      /* the JET point chip pocket: over the lead threads the groove opens up and
+         smooths out, its upper edge slanting round the body, before the narrow
+         screw groove takes over — so the pocket reads as a shallow ramp rather
+         than a slot */
+      var pocket = !inRun && o.pocketLen > 0 ? o.pocketLen : 0;
 
       for (j = 0; j <= segA; j++) {
         var phi = (TAU * j) / segA;
@@ -483,14 +501,29 @@
         }
 
         if (flutes > 0 && half > 0.004) {
-          for (var f = 0; f < flutes; f++) {
-            var ang = o.fluteOffset + (TAU * f) / flutes + y * o.fluteTwist;
-            var sd = phi - ang;
-            sd -= Math.round(sd / TAU) * TAU;
-            var bump = fluteSection(sd / half);
-            if (bump > 0) {
-              var cut = r - (r - fluteBottom) * bump;
-              if (cut < r) r = cut;
+          var hf = half;
+          var fluteBottom = rootR - (crestR - rootR) * depth;
+          if (pocket > 0) {
+            var py = y - o.pocketSlant * Math.sin(phi - o.pocketPhase);
+            var pq = 1 - py / pocket;
+            if (pq > 0) {
+              if (pq > 1) pq = 1;
+              pq = pq * pq * (3 - 2 * pq);
+              hf = half * (1 + (o.pocketHalf - 1) * pq);
+              fluteBottom =
+                rootR - (crestR - rootR) * (depth * (1 - pq) + o.pocketDepth * pq);
+            }
+          }
+          if (hf > 0.004) {
+            for (var f = 0; f < flutes; f++) {
+              var ang = o.fluteOffset + (TAU * f) / flutes + y * o.fluteTwist;
+              var sd = phi - ang;
+              sd -= Math.round(sd / TAU) * TAU;
+              var bump = fluteSection(sd / hf);
+              if (bump > 0) {
+                var cut = r - (r - fluteBottom) * bump;
+                if (cut < r) r = cut;
+              }
             }
           }
         }
@@ -950,7 +983,7 @@
     model.add(pivot);
 
     var main = buildTap(THREE, {
-      name: 'jet-cobalt',
+      name: 'cobalt-spiral',
       threadR: 8,
       coreR: 6.88,
       pitch: 2,
@@ -959,7 +992,7 @@
       tipLen: 6.4,
       runout: 1.6,
       flutes: 3,
-      fluteHalf: 0.6,
+      fluteHalf: 0.64,
       fluteTwist: 0.098,
       fluteDepth: 1.0,
       fluteOffset: 0.9,
@@ -971,7 +1004,7 @@
       driveTrans: 3.6,
       rowsPerTurn: 24,
       segA: 112,
-      finish: 'bronze',
+      finish: 'cobalt',
       shankTint: 'steel',
       mark: ['M16×2  H2', 'IS  HSCO  ZIA'],
       markLen: 16,
@@ -986,19 +1019,25 @@
     pivot.add(main.group);
 
     var side = buildTap(THREE, {
-      name: 'jet-tin',
+      name: 'jet-cobalt',
       threadR: 5,
       coreR: 4.28,
       pitch: 1.5,
       threadLen: 28,
       runoutLen: 4,
-      tipLen: 4.6,
-      runout: 1.2,
+      tipLen: 4.2,
+      runout: 1.0,
       flutes: 3,
-      fluteHalf: 0.6,
-      fluteTwist: 0.156,
-      fluteDepth: 1.0,
+      /* JET point cobalt: a narrow, shallow screw groove that leaves the
+         thread almost full, opened out over the lead into a chip pocket */
+      fluteHalf: 0.4,
+      fluteTwist: 0.062,
+      fluteDepth: 0.4,
       fluteOffset: 1.6,
+      pocketLen: 4.8,
+      pocketHalf: 1.9,
+      pocketDepth: 1.0,
+      pocketSlant: 0.5,
       shankR: 4,
       shankLen: 19,
       neckLen: 2.0,
@@ -1007,9 +1046,9 @@
       driveTrans: 2.4,
       rowsPerTurn: 24,
       segA: 100,
-      finish: 'gold',
-      shankTint: 'titan',
-      mark: ['M10×1.5  H3', 'IS  HSCO  YFK'],
+      finish: 'cobaltJet',
+      shankTint: 'steel',
+      mark: ['M10×1.5  H3', 'IS  HSCO  Z'],
       markLen: 11,
       markFont: 58,
       grainMap: grain,
@@ -1024,6 +1063,85 @@
     var box = new THREE.Box3().setFromObject(pivot);
     var centre = box.getCenter(new THREE.Vector3());
     pivot.position.sub(centre);
+
+    /* Overlay chips: each tap carries its own small label, projected from a
+       point just under its tip every frame, so when the pair turns the names
+       travel with their tap instead of sitting at a fixed spot. */
+    var tagWrap = host.querySelector('.sc-tags');
+    var tags = [];
+    if (tagWrap) {
+      var tagAnchors = { spiral: [main.group, 1.4], jet: [side.group, 1.3] };
+      var tagList = tagWrap.querySelectorAll('[data-tag]');
+      for (var tg = 0; tg < tagList.length; tg++) {
+        var key = tagList[tg].getAttribute('data-tag');
+        var pair = tagAnchors[key];
+        if (!pair) continue;
+        tags.push({
+          el: tagList[tg],
+          grp: pair[0],
+          anchor: new THREE.Vector3(0, pair[1], 0),
+          w: 0,
+          h: 0,
+          x: 0,
+          y: 0,
+          live: false
+        });
+      }
+    }
+    var tagV = new THREE.Vector3();
+
+    function placeTags() {
+      if (!tags.length) return;
+      var w = host.clientWidth;
+      var h = host.clientHeight;
+      if (!w || !h) return;
+      var i;
+      var t;
+      for (i = 0; i < tags.length; i++) {
+        t = tags[i];
+        if (!t.w) {
+          t.w = t.el.offsetWidth || 96;
+          t.h = t.el.offsetHeight || 18;
+        }
+        tagV.copy(t.anchor);
+        t.grp.localToWorld(tagV);
+        tagV.project(camera);
+        t.tx = (tagV.x * 0.5 + 0.5) * w;
+        /* a little below the tip, clear of the thread */
+        t.ty = (-tagV.y * 0.5 + 0.5) * h + t.h / 2 + 7;
+      }
+      /* if the two chips would touch, ease them apart sideways */
+      if (tags.length > 1) {
+        var a = tags[0];
+        var b = tags[1];
+        var need = (a.w + b.w) / 2 + 6;
+        var gap = b.tx - a.tx;
+        if (Math.abs(gap) < need && Math.abs(b.ty - a.ty) < 20) {
+          var push = (need - Math.abs(gap)) / 2 + 0.5;
+          var dir = gap < 0 ? -1 : 1;
+          a.tx -= dir * push;
+          b.tx += dir * push;
+        }
+      }
+      for (i = 0; i < tags.length; i++) {
+        t = tags[i];
+        var lo = t.w / 2 + 5;
+        var hi = w - t.w / 2 - 5;
+        var cx = hi > lo ? Math.min(Math.max(t.tx, lo), hi) : w / 2;
+        var cy = Math.min(Math.max(t.ty, t.h / 2 + 5), h - t.h / 2 - 5);
+        if (!t.live) {
+          t.x = cx;
+          t.y = cy;
+          t.live = true;
+          t.el.classList.add('is-on');
+        } else {
+          t.x += (cx - t.x) * 0.45;
+          t.y += (cy - t.y) * 0.45;
+        }
+        t.el.style.transform =
+          'translate3d(' + t.x.toFixed(1) + 'px,' + t.y.toFixed(1) + 'px,0) translate(-50%,-50%)';
+      }
+    }
 
     /* metal dust / cutting particles */
     var COUNT = 150;
@@ -1180,6 +1298,7 @@
       }
 
       renderer.render(scene, camera);
+      placeTags();
       diag.frames.hero++;
     });
 
