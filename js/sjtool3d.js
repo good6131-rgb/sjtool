@@ -386,6 +386,9 @@
     shankR: 6.25,
     shankLen: 33,
     neckLen: 1.2,
+    /* length over which the neck flares out into the shank; a longer value
+       gives the gentle bottle-neck the long-neck taps really have */
+    taperLen: 0.9,
     driveHalf: 4.5,
     driveLen: 13.5,
     driveTrans: 2.6,
@@ -798,16 +801,23 @@
     var neckR = o.neckR || o.coreR * 0.97;
     var neckLen = Math.max(1.8, o.neckLen);
     var shankTop = y0 + neckLen + o.shankLen;
-    var lip = Math.min(0.9, neckLen * 0.4);
+    var taper = Math.max(0.4, Math.min(o.taperLen || 0.9, neckLen * 0.9));
 
     P(o.coreR * 0.95, y0);
     P(o.coreR * 0.95, y0 + 0.1);
     P(neckR * 1.03, y0 + 0.55);
     P(neckR, y0 + 1.0);
-    P(neckR, y0 + neckLen - lip);
-    P(neckR + (o.shankR - neckR) * 0.2, y0 + neckLen - lip * 0.66);
-    P(neckR + (o.shankR - neckR) * 0.68, y0 + neckLen - lip * 0.26);
-    P(o.shankR * 0.996, y0 + neckLen - 0.06);
+    P(neckR, y0 + neckLen - taper);
+
+    /* the neck opens out into the shank on a smooth S-curve: vertical where it
+       leaves the neck, vertical again where it meets the shank wall, so the
+       shoulder reads as a fillet instead of a step */
+    var taperN = 16;
+    for (var ti = 1; ti <= taperN; ti++) {
+      var tp = ti / taperN;
+      var ease = tp * tp * (3 - 2 * tp);
+      P(neckR + (o.shankR - neckR) * ease, y0 + neckLen - taper + taper * tp);
+    }
     P(o.shankR, y0 + neckLen + 0.02);
 
     var neck = new THREE.Mesh(new THREE.LatheGeometry(pts, 72), cutMat);
@@ -1528,7 +1538,7 @@
     var UPPER_T = 5;
     var LOWER_T = 10;
     var GAP = 18;
-    var UPPER_HOLE = 4.0; /* Ø8.0 — clears the thread (Ø7.1), not the shank (Ø9.5) */
+    var UPPER_HOLE = 3.88; /* Ø7.76 — clears the thread (Ø7.1), not the shank (Ø8.8) */
     var LOWER_HOLE = 3.45; /* Ø6.9 — the thread bites into it */
 
     var UPPER_TOP = 0;
@@ -1548,13 +1558,14 @@
       fluteHalf: 0.55,
       fluteTwist: 0.22,
       fluteDepth: 1.0,
-      shankR: 4.75,
+      shankR: 4.2,
       shankLen: 16,
       neckR: 1.95,
       neckLen: 30,
-      driveHalf: 3.4,
+      taperLen: 5.2,
+      driveHalf: 3.31,
       driveLen: 7,
-      driveTrans: 1.8,
+      driveTrans: 2.0,
       rowsPerTurn: 20,
       segA: 92,
       finish: 'oxide',
@@ -1578,12 +1589,14 @@
       fluteHalf: 0.55,
       fluteTwist: 0.22,
       fluteDepth: 1.0,
-      shankR: 4.75,
+      shankR: 4.4,
       shankLen: 40,
-      neckLen: 1.8,
-      driveHalf: 3.4,
+      neckR: 2.72,
+      neckLen: 3.6,
+      taperLen: 2.4,
+      driveHalf: 3.46,
       driveLen: 7,
-      driveTrans: 1.8,
+      driveTrans: 1.9,
       rowsPerTurn: 20,
       segA: 92,
       finish: 'oxide',
@@ -1599,7 +1612,7 @@
     /* the thick shank jams in the narrow top hole after the thread has gone
        through; the thin LNJET neck keeps going to the bottom plate and taps
        there, with the tip just clear of it so the chips fall out */
-    var INSERT = 0.35;
+    var INSERT = 0.9;
     function bodyTop(c) {
       return c.threadLen + (c.runoutLen || 0) + Math.max(1.8, c.neckLen || 0);
     }
