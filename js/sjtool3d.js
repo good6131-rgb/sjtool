@@ -995,7 +995,7 @@
       fluteHalf: 0.64,
       fluteTwist: 0.098,
       fluteDepth: 1.0,
-      fluteOffset: 0.9,
+      fluteOffset: 5.03,
       shankR: 6.25,
       shankLen: 31,
       neckLen: 2.0,
@@ -1034,9 +1034,9 @@
          above the end of the spiral flute), opened out over the lead into a
          chip pocket */
       fluteHalf: 0.42,
-      fluteTwist: 0.058,
+      fluteTwist: 0.09,
       fluteDepth: 0.15,
-      fluteOffset: 1.6,
+      fluteOffset: 0.25,
       pocketLen: 5.6,
       pocketHalf: 1.85,
       pocketDepth: 1.05,
@@ -1221,6 +1221,8 @@
 
     /* pointer: parallax + drag spin */
     var spin = 0.16;
+    var swayBase = spin;
+    var swayT = 0;
     var vel = 0;
     var dragging = false;
     var lastX = 0;
@@ -1278,8 +1280,19 @@
 
       if (!dragging) {
         vel *= 0.94;
-        spin += vel;
-        if (!REDUCED) spin += dt * 0.12;
+        if (vel > 0.0008 || vel < -0.0008) {
+          /* the throw of a drag carries on, and the sway re-centres on where
+             it comes to rest */
+          spin += vel;
+          swayBase += vel;
+          swayT = 0;
+        } else if (!REDUCED) {
+          /* idle: a slow sway around the presented pose, so both flutes stay
+             facing the viewer instead of turning out of sight */
+          swayT += dt;
+          var swayTo = swayBase + Math.sin(swayT * 0.5) * 0.3;
+          spin += (swayTo - spin) * Math.min(1, dt * 2.5);
+        }
       }
 
       var targetTiltX = -0.05 - py * 0.1;
