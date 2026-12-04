@@ -1527,11 +1527,9 @@
     var oxideDrive = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
       map: oxideDriveTexture(THREE),
-      metalness: 0.9,
-      roughness: 0.42,
-      clearcoat: 0.18,
-      clearcoatRoughness: 0.4,
-      envMapIntensity: 1.1,
+      metalness: 0.86,
+      roughness: 0.52,
+      envMapIntensity: 0.95,
       roughnessMap: drillGrain
     });
 
