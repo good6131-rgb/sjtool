@@ -360,13 +360,13 @@
     coreR: 6.88,
     pitch: 2,
     threadLen: 44,
-    runoutLen: 6.5,
+    runoutLen: 5,
     tipLen: 6.4,
     runout: 1.6,
     flutes: 3,
-    fluteHalf: 0.8,
+    fluteHalf: 0.6,
     fluteTwist: 0.098,
-    fluteDepth: 1.25,
+    fluteDepth: 1.0,
     fluteOffset: 0.9,
     shankR: 6.25,
     shankLen: 33,
@@ -390,7 +390,7 @@
     var d = Math.abs(t - 0.5);
     if (d <= crestHalf) return crestR;
     /* ISO basic profile: flat crest, straight flanks, a flat root land */
-    var rootHalf = crestHalf * 2;
+    var rootHalf = crestHalf * 1.9;
     if (d >= 0.5 - rootHalf) return rootR;
     var k = (d - crestHalf) / (0.5 - rootHalf - crestHalf);
     if (k < 0) k = 0;
@@ -416,7 +416,7 @@
     var rollen = o.runoutLen || 0;
     var bodyLen = tlen + rollen;
     var tipLen = Math.min(o.tipLen, tlen * 0.5);
-    var crestHalf = 0.0625;
+    var crestHalf = 0.075;
     var flutes = o.flutes | 0;
     var rowsPerTurn = o.rowsPerTurn || 24;
     var rows = Math.max(40, Math.round((bodyLen / P) * rowsPerTurn));
@@ -465,7 +465,9 @@
         var r;
 
         if (inRun) {
-          r = rootR;
+          /* the neck eases down towards the shank as the flutes lift out */
+          var ease = runT * runT * (3 - 2 * runT);
+          r = rootR * (1 - 0.05 * ease);
         } else {
           var t = y / P + phi / TAU;
           t = t - Math.floor(t);
@@ -722,8 +724,8 @@
     var shankTop = y0 + neckLen + o.shankLen;
     var lip = Math.min(0.9, neckLen * 0.4);
 
-    P(o.coreR * 0.995, y0);
-    P(o.coreR * 0.995, y0 + 0.1);
+    P(o.coreR * 0.95, y0);
+    P(o.coreR * 0.95, y0 + 0.1);
     P(neckR * 1.03, y0 + 0.55);
     P(neckR, y0 + 1.0);
     P(neckR, y0 + neckLen - lip);
@@ -910,20 +912,20 @@
       coreR: 6.88,
       pitch: 2,
       threadLen: 44,
-      runoutLen: 6.5,
+      runoutLen: 5,
       tipLen: 6.4,
       runout: 1.6,
       flutes: 3,
-      fluteHalf: 0.8,
+      fluteHalf: 0.6,
       fluteTwist: 0.098,
-      fluteDepth: 1.25,
+      fluteDepth: 1.0,
       fluteOffset: 0.9,
       shankR: 6.25,
-      shankLen: 33,
+      shankLen: 31,
       neckLen: 2.0,
       driveHalf: 4.5,
-      driveLen: 13.5,
-      driveTrans: 2.6,
+      driveLen: 14,
+      driveTrans: 3.6,
       rowsPerTurn: 30,
       segA: 128,
       finish: 'bronze',
@@ -950,16 +952,16 @@
       tipLen: 4.6,
       runout: 1.2,
       flutes: 3,
-      fluteHalf: 0.8,
+      fluteHalf: 0.6,
       fluteTwist: 0.156,
-      fluteDepth: 1.25,
+      fluteDepth: 1.0,
       fluteOffset: 1.6,
       shankR: 4,
-      shankLen: 21,
+      shankLen: 19,
       neckLen: 2.0,
       driveHalf: 2.85,
-      driveLen: 8,
-      driveTrans: 1.9,
+      driveLen: 8.6,
+      driveTrans: 2.4,
       rowsPerTurn: 30,
       segA: 112,
       finish: 'gold',
@@ -1359,9 +1361,9 @@
       tipLen: 3,
       runout: 1,
       flutes: 3,
-      fluteHalf: 0.8,
+      fluteHalf: 0.55,
       fluteTwist: 0.22,
-      fluteDepth: 1.25,
+      fluteDepth: 1.0,
       shankR: 4.75,
       shankLen: 16,
       neckR: 1.95,
@@ -1389,9 +1391,9 @@
       tipLen: 3,
       runout: 1,
       flutes: 3,
-      fluteHalf: 0.8,
+      fluteHalf: 0.55,
       fluteTwist: 0.22,
-      fluteDepth: 1.25,
+      fluteDepth: 1.0,
       shankR: 4.75,
       shankLen: 40,
       neckLen: 1.8,
