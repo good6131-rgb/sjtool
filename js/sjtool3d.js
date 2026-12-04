@@ -67,7 +67,7 @@
   var lastT = 0;
 
   function frame(t) {
-    var dt = Math.min(0.06, (t - lastT) / 1000 || 0.016);
+    var dt = Math.min(0.1, (t - lastT) / 1000 || 0.016);
     lastT = t;
     ticks.forEach(function (fn) {
       try {
@@ -926,8 +926,8 @@
       driveHalf: 4.5,
       driveLen: 14,
       driveTrans: 3.6,
-      rowsPerTurn: 30,
-      segA: 128,
+      rowsPerTurn: 24,
+      segA: 112,
       finish: 'bronze',
       shankTint: 'steel',
       mark: ['M16×2  H2', 'IS  HSCO  ZIA'],
@@ -962,8 +962,8 @@
       driveHalf: 2.85,
       driveLen: 8.6,
       driveTrans: 2.4,
-      rowsPerTurn: 30,
-      segA: 112,
+      rowsPerTurn: 24,
+      segA: 100,
       finish: 'gold',
       shankTint: 'titan',
       mark: ['M10×1.5  H3', 'IS  HSCO  YFK'],
