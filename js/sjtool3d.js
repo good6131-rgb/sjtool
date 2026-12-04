@@ -844,7 +844,14 @@
         new THREE.Vector2(baseR + (o.shankR - baseR) * ease, baseY + taper * tp)
       );
     }
-    shankPts.push(new THREE.Vector2(o.shankR, shankTop));
+    shankPts.push(new THREE.Vector2(o.shankR, shankTop - (o.shankEndChamfer || 0)));
+    if (o.shankEndChamfer) {
+      /* the top edge is broken so the milled square grows out of a chamfer
+         instead of sitting on a bright shoulder ring */
+      shankPts.push(new THREE.Vector2(o.shankR * 0.94, shankTop));
+    } else {
+      shankPts.push(new THREE.Vector2(o.shankR, shankTop));
+    }
     var shank = new THREE.Mesh(new THREE.LatheGeometry(shankPts, 72), shankMat);
     shank.name = 'shank';
     group.add(shank);
@@ -893,7 +900,7 @@
         driveHalf: o.driveHalf,
         driveLen: o.driveLen,
         driveTrans: o.driveTrans,
-        driveStartR: o.shankR
+        driveStartR: o.driveStartR || o.shankR * (o.shankEndChamfer ? 0.94 : 1)
       }),
       driveMat
     );
@@ -1559,6 +1566,7 @@
       fluteDepth: 1.0,
       shankR: 4.2,
       shankLen: 16,
+      shankEndChamfer: 0.6,
       neckR: 1.95,
       neckLen: 30,
       taperLen: 5.2,
@@ -1590,6 +1598,7 @@
       fluteDepth: 1.0,
       shankR: 4.4,
       shankLen: 40,
+      shankEndChamfer: 0.6,
       neckR: 2.72,
       neckLen: 3.6,
       taperLen: 2.4,
