@@ -1156,6 +1156,12 @@
     measure();
     fit();
 
+    /* the showcase only renders while it is on screen */
+    watchVisible(host, function (v) {
+      active = !!v;
+      if (v) resize();
+    });
+
     diag.heroRefs = { pivot: pivot, main: main.group, side: side.group, camera: camera, renderer: renderer };
 
     diag.heroBuild = {
@@ -1258,12 +1264,12 @@
       envMapIntensity: 1.3
     });
     var chipMat = new THREE.MeshStandardMaterial({
-      color: 0xe9f0f8,
-      metalness: 0.9,
-      roughness: 0.3,
-      emissive: 0x323a45,
+      color: 0xb8c3ce,
+      metalness: 0.94,
+      roughness: 0.34,
+      emissive: 0x1a2028,
       emissiveIntensity: 1,
-      envMapIntensity: 1.5
+      envMapIntensity: 1.6
     });
     var grain = streakTexture(THREE, { base: '#8d8d8d', lines: 220 });
     grain.repeat.set(3, 1);
@@ -1371,8 +1377,8 @@
       driveHalf: 3.4,
       driveLen: 7,
       driveTrans: 1.8,
-      rowsPerTurn: 26,
-      segA: 104,
+      rowsPerTurn: 20,
+      segA: 92,
       finish: 'oxide',
       shankTint: 'steel',
       mark: ['LNJET', 'M6  IS'],
@@ -1400,8 +1406,8 @@
       driveHalf: 3.4,
       driveLen: 7,
       driveTrans: 1.8,
-      rowsPerTurn: 26,
-      segA: 104,
+      rowsPerTurn: 20,
+      segA: 92,
       finish: 'oxide',
       shankTint: 'steel',
       mark: ['LONG', 'M6  IS'],
@@ -1420,8 +1426,8 @@
       return c.threadLen + (c.runoutLen || 0) + Math.max(1.8, c.neckLen || 0);
     }
     var TIMING = {
-      lnjet: { start: 60, end: LOWER_BOTTOM - 1.6, dur: 3.4 },
-      long: { start: 60, end: -bodyTop(LONG_CFG) - INSERT, dur: 2.7 }
+      lnjet: { start: 44, end: LOWER_BOTTOM - 1.6, dur: 3.2 },
+      long: { start: 44, end: -bodyTop(LONG_CFG) - INSERT, dur: 2.6 }
     };
 
     /* a swarf curl: a helix that closes in as it twists, like the chip a
@@ -1437,7 +1443,7 @@
       }
       var curve = new THREE.CatmullRomCurve3(pts);
       var geo = new THREE.TubeGeometry(curve, 56, 0.21, 5, false);
-      geo.scale(1.25, 1.25, 1.25);
+      geo.scale(1.55, 1.55, 1.55);
       return geo;
     }
 
