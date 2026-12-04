@@ -1290,7 +1290,7 @@
           /* idle: a slow sway around the presented pose, so both flutes stay
              facing the viewer instead of turning out of sight */
           swayT += dt;
-          var swayTo = swayBase + Math.sin(swayT * 0.5) * 0.3;
+          var swayTo = swayBase + Math.sin(swayT * 0.35) * 0.16;
           spin += (swayTo - spin) * Math.min(1, dt * 2.5);
         }
       }
