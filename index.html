@@ -584,6 +584,39 @@
     .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
     .tag { background: #f9ebeb; color: #5c2b2f; font-size: 0.76rem; padding: 3px 8px; border-radius: 6px; font-weight: 600; }
 
+    /* ================= UCD featured card + comparison GIF ================= */
+    .card.ucd-feature {
+      grid-column: 1 / -1; display: grid; align-items: start;
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 20px 26px;
+    }
+    .ucd-feature .ucd-copy { min-width: 0; }
+    .ucd-gif { margin: 0; min-width: 0; }
+    .ucd-gif-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
+    .ucd-gif-badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 0.7rem; font-weight: 900; letter-spacing: 0.13em; color: var(--primary);
+    }
+    .ucd-gif-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 3px rgba(239,67,35,0.14); }
+    .ucd-gif-tag {
+      font-size: 0.65rem; font-weight: 800; letter-spacing: 0.08em; color: #8d7676;
+      border: 1px solid #f0dcdc; background: #fdf5f5; padding: 3px 9px; border-radius: 999px;
+    }
+    .ucd-gif-shot { background: #0d0a0a; border: 1px solid #f2e4e4; border-radius: 12px; overflow: hidden; }
+    .ucd-gif-shot img { width: 100%; height: auto; display: block; }
+    .ucd-gif-legend {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 5px 16px;
+      margin: 11px 0 0; font-size: 0.775rem; font-weight: 600; color: #8b7777; letter-spacing: -0.01em;
+    }
+    .ucd-gif-legend .mark { font-weight: 900; margin-right: 3px; }
+    .ucd-gif-legend .mark.bad { color: #d3271c; }
+    .ucd-gif-legend .mark.good { color: #1f9254; }
+    .ucd-gif-legend a { margin-left: auto; color: var(--primary); font-weight: 800; white-space: nowrap; }
+    @media (max-width: 860px) {
+      .card.ucd-feature { grid-template-columns: 1fr; gap: 16px; }
+      .ucd-gif-legend { gap: 4px 12px; font-size: 0.73rem; margin-top: 9px; }
+      .ucd-gif-legend a { margin-left: 0; flex: 1 0 100%; }
+    }
+
     /* Material guide table */
     .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
     table.guide { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 680px; }
@@ -1210,16 +1243,32 @@
             <div class="modal-spec-box"><img src="images/masamune-cobalt-drill-spec.jpg" width="797" height="1134" loading="lazy" decoding="async" alt="마사무네 코발트드릴 규격·가격표" /></div>
           </details>
         </div>
-        <div class="card" data-cat="drill" data-key="UCD" id="p-ucd">
-          <div class="card-img-wrap"><img src="images/ultra-center-point-drill.jpg" width="999" height="224" loading="lazy" decoding="async" alt="울트라 센터 포인트 드릴" /></div>
-          <span class="card-code">UCD (HSS-E)</span>
-          <h3>울트라 센터 포인트 드릴</h3>
-          <p>선단부 2단 X자 크로스 시닝으로 홀 반대편 버(이바리)가 생기지 않으며, 내구성이 3배 이상 뛰어납니다.</p>
-          <div class="tag-row"><span class="tag">2단 X시닝</span><span class="tag">버(이바리) X</span></div>
-          <details class="card-spec">
-            <summary>규격 · 가격표 보기 ▾</summary>
-            <div class="modal-spec-box"><img src="images/ultra-center-point-drill-spec.jpg" width="797" height="1134" loading="lazy" decoding="async" alt="울트라 센터 포인트 드릴 규격·가격표" /></div>
-          </details>
+        <div class="card ucd-feature" data-cat="drill" data-key="UCD" id="p-ucd">
+          <div class="ucd-copy">
+            <div class="card-img-wrap"><img src="images/ultra-center-point-drill.jpg" width="999" height="224" loading="lazy" decoding="async" alt="울트라 센터 포인트 드릴" /></div>
+            <span class="card-code">UCD (HSS-E)</span>
+            <h3>울트라 센터 포인트 드릴</h3>
+            <p>선단부 2단 X자 크로스 시닝으로 홀 반대편 버(이바리)가 생기지 않으며, 내구성이 3배 이상 뛰어납니다.</p>
+            <div class="tag-row"><span class="tag">2단 X시닝</span><span class="tag">버(이바리) X</span></div>
+            <details class="card-spec">
+              <summary>규격 · 가격표 보기 ▾</summary>
+              <div class="modal-spec-box"><img src="images/ultra-center-point-drill-spec.jpg" width="797" height="1134" loading="lazy" decoding="async" alt="울트라 센터 포인트 드릴 규격·가격표" /></div>
+            </details>
+          </div>
+          <figure class="ucd-gif">
+            <div class="ucd-gif-head">
+              <span class="ucd-gif-badge"><span class="dot" aria-hidden="true"></span>2단 X시닝 원리 비교</span>
+              <span class="ucd-gif-tag">BURR-FREE</span>
+            </div>
+            <div class="ucd-gif-shot">
+              <img src="images/ucd-vs-standard-drill.gif" width="1000" height="675" loading="lazy" decoding="async" alt="일반 드릴은 진입할 때 센터가 흔들리고 관통 후 홀 뒷면에 버(이바리)가 생기는 반면, 이시하시 UCD는 1단 센터 포인트로 정중앙에 안착하고 2단 평평한 원주날로 버 없이 진원으로 뚫리는 원리 비교" />
+            </div>
+            <figcaption class="ucd-gif-legend">
+              <span><span class="mark bad" aria-hidden="true">✕</span>일반 드릴 · 뒷면 버(이바리) 발생</span>
+              <span><span class="mark good" aria-hidden="true">✓</span>이시하시 UCD · 2단 X시닝 · 무버 진원</span>
+              <a href="#contact">UCD 규격·가격 문의 →</a>
+            </figcaption>
+          </figure>
         </div>
         <div class="card" data-cat="hitachi" data-key="EC" id="p-ec">
           <div class="card-img-wrap"><img src="images/hitachi-slotting-cutter.jpg" width="1000" height="571" loading="lazy" decoding="async" alt="스크류 슬로팅 캇타 (HSS-E)" /></div>
