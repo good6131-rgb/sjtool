@@ -1032,7 +1032,7 @@
       var hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
       var distV = (framed.sizeY / 2) / Math.tan(vFov / 2);
       var distH = framed.radiusXZ / Math.tan(hFov / 2);
-      var dist = Math.max(distV, distH) * 1.16;
+      var dist = Math.max(distV, distH) * 1.22;
       camera.position.set(0, framed.centre.y + framed.sizeY * 0.015, dist);
       camera.lookAt(0, framed.centre.y, 0);
       camera.near = Math.max(1, dist * 0.08);
@@ -1586,7 +1586,7 @@
       var projH = size.y * Math.cos(elev) + size.z * Math.sin(elev);
       var distV = projH / 2 / Math.tan(vFov / 2);
       var distH = diagXZ / 2 / Math.tan(hFov / 2);
-      var dist = Math.max(distV, distH) * (mode === 'compare' ? 1.2 : 1.18);
+      var dist = Math.max(distV, distH) * (mode === 'compare' ? 1.32 : 1.34);
 
       controls.target.copy(centre);
       camera.position.copy(centre).add(dir.multiplyScalar(dist));
@@ -1633,6 +1633,9 @@
       setTimeout(function () {
         if (!userMoved) fit();
       }, 320);
+      setTimeout(function () {
+        if (!userMoved) fit();
+      }, 1100);
       replay();
       if (next === 'compare') setStatus('좌 · 이시하시 LNJET 통과 / 우 · 일반 롱생크 간섭', '');
       updateButtons();
