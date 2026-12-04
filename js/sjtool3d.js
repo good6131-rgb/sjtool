@@ -1,8 +1,9 @@
 /*!
- * sjtool.kr — Three.js 3D (세진무역상사) · v14
+ * sjtool.kr — Three.js 3D (세진무역상사) · v15
  *
  *  1) Hero showcase : procedural ISHIHASHI JET point taps modelled from the
- *     catalogue photos — 60° ground thread with a flat crest, deep spiral
+ *     catalogue photos — 60° ground thread with a flat crest, a short 45° lead
+ *     chamfer cut square so the tip ends on a flat face, deep spiral
  *     flutes at a 38° helix that run out into a teardrop at the neck, brushed
  *     shank with laser marking (M16×2 H2 / IS HSCO ZIA) and a square drive
  *     milled out of the shank end in heat-blued steel.
@@ -416,6 +417,9 @@
     var rollen = o.runoutLen || 0;
     var bodyLen = tlen + rollen;
     var tipLen = Math.min(o.tipLen, tlen * 0.5);
+    /* the lead chamfer runs at 45 degrees: the crest drops by the same amount
+       it runs axially, in well under one thread */
+    var leadLen = Math.max(0.45, P * 0.45);
     var crestHalf = 0.085;
     var flutes = o.flutes | 0;
     var rowsPerTurn = o.rowsPerTurn || 24;
@@ -430,6 +434,7 @@
     var k2 = 0;
     var i;
     var j;
+    var tipRing = new Float32Array(segA + 1);
 
     for (i = 0; i <= rows; i++) {
       var y = (bodyLen * i) / rows;
@@ -440,10 +445,11 @@
       var runT = inRun ? (y - tlen) / rollen : 0;
       var runFade = inRun ? Math.pow(1 - runT, 0.85) : 1;
 
-      /* chamfered lead: the whole profile tapers to the point, so the thread
-         crest spirals down the cone like a ground tap */
+      /* lead: a short 45-degree chamfer grinds the crests down, and the end
+         is then cut square, so the thread stops at a flat face instead of
+         closing in a rounded dome */
       var taper = 1;
-      if (!inRun && y < tipLen) taper = 0.17 + 0.83 * Math.pow(y / tipLen, 0.7);
+      if (!inRun && y < leadLen) taper = 1 - (leadLen - y) / crestR;
 
       /* the thread crest runs out into the body just before the neck */
       var runK = 1;
@@ -456,7 +462,7 @@
       var depth = o.fluteDepth;
       if (inRun) depth *= runFade;
       else depth *= 0.94 + 0.16 * (1 - y / tlen);
-      if (!inRun && y < tipLen * 1.25) depth *= 0.35 + 0.65 * (y / (tipLen * 1.25));
+      if (!inRun && y < tipLen) depth *= 0.5 + 0.5 * Math.min(1, y / (tipLen * 0.8));
       var half = o.fluteHalf * (inRun ? Math.pow(1 - runT, 0.6) : 1);
       var fluteBottom = rootR - (crestR - rootR) * depth;
 
@@ -490,6 +496,7 @@
         }
 
         if (r < 0.06) r = 0.06;
+        if (i === 0) tipRing[j] = r;
 
         pos[k3++] = Math.cos(phi) * r;
         pos[k3++] = y;
@@ -516,10 +523,14 @@
     geo.setIndex(idx);
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
+    /* the radii of the bottom ring, so the flat end face follows the same
+       outline (flute openings included) and meets it edge to edge */
+    geo.userData.tipRing = tipRing;
     return geo;
   }
 
-  /* Tip face: a thin ring round the centre hole plus the conical recess. */
+  /* Tip face: a flat disc cut square across the lead, with only the small
+     centre hole (and the recess behind it) taken out of it. */
   function tipParts(THREE, o, mat) {
     var grp = new THREE.Group();
     var darkMat = new THREE.MeshStandardMaterial({
@@ -529,21 +540,53 @@
       envMapIntensity: 0.5,
       side: THREE.DoubleSide
     });
-    var faceR = o.tipFaceR || 1.2;
-    var holeR = faceR * 0.45;
+    var ring = new Float32Array([1]);
+    var radii = o.tipRing || ring;
+    var segA = radii.length - 1;
+    var faceR = 0;
+    for (var q = 0; q <= segA; q++) if (radii[q] > faceR) faceR = radii[q];
+    var holeR = Math.max(0.3, (o.threadR || 8) * 0.075);
 
-    var ring = new THREE.Mesh(new THREE.RingGeometry(holeR, faceR, 44, 1), mat);
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = 0.002;
-    grp.add(ring);
+    /* flat end face: an annulus from the centre hole out to the ring the
+       thread stops on, built with its own vertices so it stays dead flat */
+    var n = (segA + 1) * 2;
+    var pos = new Float32Array(n * 3);
+    var idx = [];
+    for (var i = 0; i <= segA; i++) {
+      var phi = (TAU * i) / segA;
+      var ro = radii[i] || faceR;
+      pos[i * 6] = Math.cos(phi) * ro;
+      pos[i * 6 + 1] = 0;
+      pos[i * 6 + 2] = Math.sin(phi) * ro;
+      pos[i * 6 + 3] = Math.cos(phi) * holeR;
+      pos[i * 6 + 4] = 0;
+      pos[i * 6 + 5] = Math.sin(phi) * holeR;
+    }
+    for (i = 0; i < segA; i++) {
+      var a0 = i * 2;
+      var b0 = a0 + 1;
+      var a1 = a0 + 2;
+      var b1 = a0 + 3;
+      idx.push(a0, a1, b1, a0, b1, b0);
+    }
+    var faceGeo = new THREE.BufferGeometry();
+    faceGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    faceGeo.setIndex(idx);
+    faceGeo.computeVertexNormals();
+    faceGeo.computeBoundingSphere();
+    var faceMat = mat.clone();
+    faceMat.side = THREE.DoubleSide;
+    var face = new THREE.Mesh(faceGeo, faceMat);
+    face.name = 'tipFace';
+    grp.add(face);
 
-    var hole = new THREE.Mesh(new THREE.ConeGeometry(holeR, faceR * 1.6, 24, 1, true), darkMat);
-    hole.position.y = faceR * 0.8;
+    var hole = new THREE.Mesh(new THREE.ConeGeometry(holeR, holeR * 3, 20, 1, true), darkMat);
+    hole.position.y = holeR * 1.5;
     grp.add(hole);
 
-    var bottom = new THREE.Mesh(new THREE.CircleGeometry(holeR, 24), darkMat);
+    var bottom = new THREE.Mesh(new THREE.CircleGeometry(holeR, 20), darkMat);
     bottom.rotation.x = -Math.PI / 2;
-    bottom.position.y = faceR * 1.6;
+    bottom.position.y = holeR * 3;
     grp.add(bottom);
     return grp;
   }
@@ -708,7 +751,7 @@
     thread.name = 'thread';
     group.add(thread);
 
-    o.tipFaceR = o.threadR * 0.16;
+    o.tipRing = thread.geometry.userData.tipRing;
     var tip = tipParts(THREE, o, cutMat);
     tip.position.y = 0;
     group.add(tip);
