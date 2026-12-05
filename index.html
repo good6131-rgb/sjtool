@@ -229,7 +229,7 @@
         "@id": "https://www.sjtool.kr/#organization"
       },
       "inLanguage": "ko",
-      "dateModified": "2026-12-03",
+      "dateModified": "2026-12-05",
       "primaryImageOfPage": {
         "@type": "ImageObject",
         "url": "https://www.sjtool.kr/images/og-image.jpg"
@@ -603,6 +603,13 @@
       border: 1px solid #f0dcdc; background: #fdf5f5; padding: 3px 9px; border-radius: 999px;
     }
     .ucd-gif-shot { background: #0d0a0a; border: 1px solid #f2e4e4; border-radius: 12px; overflow: hidden; }
+    .ucd-gif-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; }
+    .ucd-gif-controls .sc-switch { flex: 0 1 auto; }
+    .ucd-gif-controls .sc-switch .sc-tab { flex: 0 1 auto; padding: 5px 10px; }
+    .ucd-viewer {
+      height: clamp(300px, 31vw, 408px); margin: 0;
+      border: 1px solid #f2e4e4; border-radius: 12px;
+    }
     .ucd-gif-shot img { width: 100%; height: auto; display: block; }
     .ucd-gif-legend {
       display: flex; flex-wrap: wrap; align-items: center; gap: 5px 16px;
@@ -614,6 +621,7 @@
     .ucd-gif-legend a { margin-left: auto; color: var(--primary); font-weight: 800; white-space: nowrap; }
     @media (max-width: 860px) {
       .card.ucd-feature { grid-template-columns: 1fr; gap: 16px; }
+      .ucd-viewer { height: clamp(280px, 64vw, 380px); }
       .ucd-gif-legend { gap: 4px 12px; font-size: 0.73rem; margin-top: 9px; }
       .ucd-gif-legend a { margin-left: 0; flex: 1 0 100%; }
     }
@@ -1222,16 +1230,51 @@
             <div class="modal-spec-box"><img src="images/ishihashi-round-die-spec.jpg" width="797" height="1134" loading="lazy" decoding="async" alt="다이스 (ROUND DIES) 규격·가격표" /></div>
           </details>
         </div>
-        <div class="card" data-cat="drill" data-key="UCOD" id="p-ucod">
-          <div class="card-img-wrap"><img src="images/masamune-ultra-cobalt-drill.jpg" width="941" height="107" loading="lazy" decoding="async" alt="마사무네 울트라 코발트드릴" /></div>
-          <span class="card-code">UCOD / T-UCOD (HSCO-M42)</span>
-          <h3>마사무네 울트라 코발트드릴</h3>
-          <p>센타작업이 필요 없는 파나폴릭 특수형상. 기존 코발트드릴 대비 3배 이상 고성능·고수명을 발휘합니다.</p>
-          <div class="tag-row"><span class="tag">센타작업 NO</span><span class="tag">1.0~10.0mm</span></div>
-          <details class="card-spec">
-            <summary>규격 · 가격표 보기 ▾</summary>
-            <div class="modal-spec-box"><img src="images/masamune-ultra-cobalt-drill-spec.jpg" width="797" height="1134" loading="lazy" decoding="async" alt="마사무네 울트라 코발트드릴 규격·가격표" /></div>
-          </details>
+        <div class="card ucd-feature" data-cat="drill" data-key="UCOD" id="p-ucod">
+          <div class="ucd-copy">
+            <div class="card-img-wrap"><img src="images/masamune-ultra-cobalt-drill.jpg" width="941" height="107" loading="lazy" decoding="async" alt="마사무네 울트라 코발트드릴" /></div>
+            <span class="card-code">UCOD / T-UCOD (HSCO-M42)</span>
+            <h3>마사무네 울트라 코발트드릴</h3>
+            <p>센타작업이 필요 없는 파나폴릭 특수형상. 기존 코발트드릴 대비 3배 이상 고성능·고수명을 발휘합니다.</p>
+            <div class="tag-row"><span class="tag">센타작업 NO</span><span class="tag">1.0~13.0mm</span></div>
+            <details class="card-spec">
+              <summary>규격 · 가격표 보기 ▾</summary>
+              <div class="modal-spec-box"><img src="images/masamune-ultra-cobalt-drill-spec.jpg" width="797" height="1134" loading="lazy" decoding="async" alt="마사무네 울트라 코발트드릴 규격·가격표" /></div>
+            </details>
+          </div>
+          <figure class="ucd-gif">
+            <div class="ucd-gif-head">
+              <span class="ucd-gif-badge"><span class="dot" aria-hidden="true"></span>파나폴릭 특수형상 비교</span>
+              <span class="ucd-gif-tag">센타작업 NO</span>
+            </div>
+            <div class="ucd-gif-controls">
+              <div class="sc-switch" id="ucodSwitch" role="group" aria-label="UCOD 원리 보기 전환">
+                <button type="button" class="sc-tab is-on" data-view="gif" aria-pressed="true">비교 GIF</button>
+                <button type="button" class="sc-tab" data-view="3d" aria-pressed="false">3D 보기</button>
+              </div>
+              <div class="lnj-toolbar" id="ucodToolbar" hidden>
+                <span class="lnj-mode"><i aria-hidden="true"></i>나란히 비교</span>
+                <button type="button" class="lnj-replay" id="ucodReplay">↻ 다시 재생</button>
+              </div>
+            </div>
+            <div class="ucd-gif-shot" id="ucodFallback">
+              <img src="images/ucod-vs-standard-drill.gif?v=20261205" width="1000" height="675" loading="lazy" decoding="async" alt="일반 코발트드릴은 센터작업 없이 진입하면 날끝이 미끄러져 홀 위치가 어긋나고 칩이 좁은 플루트에 엉키는 반면, 마사무네 UCOD는 파나폴릭 특수형상으로 정위치에 직진 진입하고 칩이 엉킴 없이 위로 배출되는 원리 비교" />
+            </div>
+            <div class="hf-viewer ucod-viewer" id="ucodViewer" hidden>
+              <canvas id="ucodCanvas" role="img" aria-label="일반 코발트드릴과 마사무네 UCOD의 진입·칩 배출 비교 3D 뷰어 — 마우스나 손가락으로 드래그해 회전할 수 있습니다">UCOD 비교 3D 뷰어</canvas>
+              <div class="lnj-status" id="ucodStatus"><span>3D 준비 중…</span></div>
+              <div class="lnj-hint">드래그 회전 · 휠/핀치 확대</div>
+              <div class="lnj-legend" aria-hidden="true">
+                <span><i class="bad"></i>센터 이탈 · 칩 엉킴</span>
+                <span><i class="good"></i>무센터 직진 · 칩 상방 배출</span>
+              </div>
+            </div>
+            <figcaption class="ucd-gif-legend">
+              <span><span class="mark bad" aria-hidden="true">✕</span>일반 드릴 · 센터 이탈·칩 엉킴</span>
+              <span><span class="mark good" aria-hidden="true">✓</span>마사무네 UCOD · 무센터 직진·칩배출</span>
+              <a href="#contact">UCOD 규격·가격 문의 →</a>
+            </figcaption>
+          </figure>
         </div>
         <div class="card" data-cat="drill" data-key="COD" id="p-cod">
           <div class="card-img-wrap"><img src="images/masamune-cobalt-drill.jpg" width="989" height="80" loading="lazy" decoding="async" alt="마사무네 코발트드릴" /></div>
@@ -1665,7 +1708,7 @@
       }
     }
   </script>
-  <script type="module" src="js/sjtool3d.js?v=63"></script>
+  <script type="module" src="js/sjtool3d.js?v=64"></script>
 
 </body>
 </html>

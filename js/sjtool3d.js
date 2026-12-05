@@ -30,12 +30,14 @@
   var diag = (window.__sjt3d = window.__sjt3d || {
     hero: false,
     lnjet: false,
+    ucod: false,
     errors: [],
-    frames: { hero: 0, lnjet: 0 },
+    frames: { hero: 0, lnjet: 0, ucod: 0 },
     mode: null
   });
   if (!diag.errors) diag.errors = [];
-  if (!diag.frames) diag.frames = { hero: 0, lnjet: 0 };
+  if (!diag.frames) diag.frames = { hero: 0, lnjet: 0, ucod: 0 };
+  if (diag.ucod === undefined) diag.ucod = false;
 
   var REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var TAU = Math.PI * 2;
@@ -2161,6 +2163,607 @@
   }
 
   /* ------------------------------------------------------------------ *
+   * 3) UCOD drill principle viewer (Masamune ultra cobalt drill)
+   * ------------------------------------------------------------------ */
+
+  function createUcod(THREE, OrbitControls, host) {
+    var canvas = host.querySelector('canvas');
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setClearColor(0x000000, 0);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+
+    var scene = new THREE.Scene();
+    scene.environment = studioEnv(THREE);
+    if ('environmentIntensity' in scene) scene.environmentIntensity = 1.15;
+
+    var camera = new THREE.PerspectiveCamera(32, 1, 0.5, 4000);
+    var controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.enablePan = false;
+    controls.rotateSpeed = 0.85;
+    controls.zoomSpeed = 0.9;
+    controls.autoRotate = !REDUCED;
+    controls.autoRotateSpeed = 0.4;
+    controls.minPolarAngle = 0.5;
+    controls.maxPolarAngle = 2.2;
+    canvas.style.touchAction = 'pan-y';
+
+    var key = new THREE.DirectionalLight(0xfff4e8, 2.1);
+    key.position.set(-60, 120, 100);
+    scene.add(key);
+    var rimL = new THREE.DirectionalLight(0xff5a2f, 0.9);
+    rimL.position.set(110, 40, -100);
+    scene.add(rimL);
+    var cool = new THREE.DirectionalLight(0xbcdfff, 1.3);
+    cool.position.set(-50, -40, 120);
+    scene.add(cool);
+    var sideLight = new THREE.DirectionalLight(0xdfeaff, 0.85);
+    sideLight.position.set(130, 20, 40);
+    scene.add(sideLight);
+    var workLight = new THREE.PointLight(0xfff0d8, 700, 130, 2);
+    workLight.position.set(0, 4, 34);
+    scene.add(workLight);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.17));
+    scene.add(new THREE.HemisphereLight(0xa8c6e8, 0x14100c, 0.5));
+
+    var RED = 0xff3b24;
+    var GREEN = 0x35d17a;
+
+    /* ---- materials */
+    var stdMat = new THREE.MeshPhysicalMaterial({
+      color: 0x9099a3, metalness: 0.93, roughness: 0.33,
+      clearcoat: 0.28, clearcoatRoughness: 0.28, envMapIntensity: 1.35
+    });
+    var ucodMat = new THREE.MeshPhysicalMaterial({
+      color: 0x8f8d46, metalness: 0.90, roughness: 0.30,
+      clearcoat: 0.30, clearcoatRoughness: 0.26, envMapIntensity: 1.45
+    });
+    var plateMat = new THREE.MeshPhysicalMaterial({
+      color: 0x2f353d, metalness: 0.85, roughness: 0.42,
+      clearcoat: 0.2, clearcoatRoughness: 0.4, envMapIntensity: 1.0
+    });
+    var chipMat = new THREE.MeshStandardMaterial({
+      color: 0xd3dbe4, metalness: 0.95, roughness: 0.30,
+      emissive: 0x1a2028, emissiveIntensity: 1, envMapIntensity: 1.7
+    });
+    var grain = streakTexture(THREE, { base: '#a8a8a8', lines: 180 });
+    grain.repeat.set(2, 2);
+
+    function smoothstep(a, b, x) {
+      var t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    }
+
+    /* ---- a twist drill: a punched cone point, then a fluted body -------------
+       The radius of every surface point comes from the outer profile (cone,
+       then full diameter) minus the two helical flutes, so the point stays
+       solid while the body carries a deep, wide groove. */
+    function buildDrill(o) {
+      var segA = 108;
+      var rows = 190;
+      var R = o.R;
+      var L = o.L;
+      var hp = R / Math.tan((o.pointAngle / 2) * Math.PI / 180);
+      var twist = TAU / o.pitch;
+      var pos = [];
+      var idx = [];
+      var i, a, r;
+      for (r = 0; r <= rows; r++) {
+        var y = (r / rows) * L;
+        for (a = 0; a < segA; a++) {
+          var th = (a / segA) * TAU;
+          var rOut = y < hp ? Math.max(R * 0.15, R * Math.pow(y / hp, 0.85)) : R;
+          var cut = 0;
+          for (i = 0; i < o.flutes; i++) {
+            var dd = th - twist * y - (i * TAU) / o.flutes;
+            var w = Math.atan2(Math.sin(dd), Math.cos(dd));
+            var g = 1 - smoothstep(o.half * 0.5, o.half, Math.abs(w));
+            if (g > cut) cut = g;
+          }
+          var fade = smoothstep(hp * 0.5, hp * 1.3, y) *
+            (1 - smoothstep(o.fluteLen * 0.93, o.fluteLen, y));
+          var rr = Math.max(rOut * (1 - o.depth * cut * fade), R * 0.30);
+          pos.push(Math.cos(th) * rr, y, Math.sin(th) * rr);
+        }
+      }
+      for (r = 0; r < rows; r++) {
+        for (a = 0; a < segA; a++) {
+          var i0 = r * segA + a;
+          var i1 = r * segA + ((a + 1) % segA);
+          var i2 = i0 + segA;
+          var i3 = i1 + segA;
+          idx.push(i0, i2, i1, i1, i2, i3);
+        }
+      }
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+
+      var grp = new THREE.Group();
+      var body = new THREE.Mesh(geo, o.mat);
+      body.castShadow = false;
+      grp.add(body);
+
+      /* blunt web at the very tip and a flat shank end */
+      var tipCap = new THREE.Mesh(new THREE.CircleGeometry(R * 0.152, 28), o.mat);
+      tipCap.rotation.x = Math.PI / 2;
+      tipCap.position.y = 0.01;
+      grp.add(tipCap);
+      var topCap = new THREE.Mesh(new THREE.CircleGeometry(R * 0.999, 40), o.mat);
+      topCap.rotation.x = -Math.PI / 2;
+      topCap.position.y = L;
+      grp.add(topCap);
+
+      return { group: grp, geo: geo, hp: hp, L: L, R: R };
+    }
+
+    /* ---- workpiece plate with a bore at (hx, 0) */
+    function plateGeo(w, d, t, holeR, hx) {
+      var hw = w / 2;
+      var hd = d / 2;
+      var rad = 1.6;
+      var shape = new THREE.Shape();
+      shape.moveTo(-hw + rad, -hd);
+      shape.lineTo(hw - rad, -hd);
+      shape.quadraticCurveTo(hw, -hd, hw, -hd + rad);
+      shape.lineTo(hw, hd - rad);
+      shape.quadraticCurveTo(hw, hd, hw - rad, hd);
+      shape.lineTo(-hw + rad, hd);
+      shape.quadraticCurveTo(-hw, hd, -hw, hd - rad);
+      shape.lineTo(-hw, -hd + rad);
+      shape.quadraticCurveTo(-hw, -hd, -hw + rad, -hd);
+      var hole = new THREE.Path();
+      hole.absarc(hx, 0, holeR, 0, TAU, true);
+      shape.holes.push(hole);
+      var geo = new THREE.ExtrudeGeometry(shape, {
+        depth: t, bevelEnabled: true, bevelSize: 0.3, bevelThickness: 0.3,
+        bevelSegments: 1, curveSegments: 48, steps: 1
+      });
+      geo.rotateX(-Math.PI / 2);
+      geo.translate(0, -t / 2, 0);
+      return geo;
+    }
+
+    function plateMesh(w, d, t, holeR, hx, rimColor) {
+      var grp = new THREE.Group();
+      var geo = plateGeo(w, d, t, holeR, hx);
+      var mesh = new THREE.Mesh(geo, plateMat);
+      grp.add(mesh);
+      var eMat = new THREE.LineBasicMaterial({ color: 0x9fb6c9, transparent: true, opacity: 0.22 });
+      grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 24), eMat));
+
+      var rimMat = new THREE.MeshBasicMaterial({ color: rimColor, transparent: true, opacity: 0.92 });
+      var rimGeo = new THREE.TorusGeometry(holeR + 0.02, 0.085, 6, 64);
+      var top = new THREE.Mesh(rimGeo, rimMat);
+      top.rotation.x = -Math.PI / 2;
+      top.position.set(hx, t / 2 + 0.06, 0);
+      grp.add(top);
+      var bot = new THREE.Mesh(rimGeo, rimMat);
+      bot.rotation.x = -Math.PI / 2;
+      bot.position.set(hx, -t / 2 - 0.06, 0);
+      grp.add(bot);
+      return { grp: grp, mesh: mesh, rimMat: rimMat, top: top, bot: bot };
+    }
+
+    /* ---- chip: a helix that closes in as it twists, like a drilling swarf */
+    function chipHelix(o) {
+      var pts = [];
+      var N = o.seg || 44;
+      for (var i = 0; i <= N; i++) {
+        var t = i / N;
+        var a = t * TAU * (o.turns || 2.2) + (o.phase || 0);
+        var rad = (o.r0 || 1) * (1 - (o.taper || 0.35) * t);
+        pts.push(new THREE.Vector3(
+          Math.cos(a) * rad,
+          t * (o.rise || 2.4),
+          Math.sin(a) * rad
+        ));
+      }
+      var curve = new THREE.CatmullRomCurve3(pts);
+      var geo = new THREE.TubeGeometry(curve, o.tub || 56, o.tubeR || 0.16, 5, false);
+      return geo;
+    }
+
+    /* ---- assembly --------------------------------------------------------- */
+    var PLATE_W = 42;
+    var PLATE_D = 28;
+    var PLATE_T = 6;
+    var R = 3.0;
+    var DRILL_L = 36;
+    var WALK = 2.3;              /* how far the plain drill skates off the mark */
+    var HOLE_R = R + 0.12;
+
+    var CFG = {
+      std: {
+        R: R, L: DRILL_L, flutes: 2, pitch: 30, half: 0.52, depth: 0.30,
+        fluteLen: 23, pointAngle: 118, mat: stdMat, tint: 0xbfc7d2
+      },
+      ucod: {
+        R: R, L: DRILL_L, flutes: 2, pitch: 26, half: 0.78, depth: 0.42,
+        fluteLen: 24, pointAngle: 135, mat: ucodMat, tint: 0xd8d69a
+      }
+    };
+
+    var START_Y = 17.0;
+    var END_Y = -8.4;
+    var TIMING = {
+      std: { dur: 2.1, hold: 4.6 },
+      ucod: { dur: 2.1, hold: 4.6 }
+    };
+
+    function makeAssembly(kind) {
+      var group = new THREE.Group();
+      var isStd = kind === 'std';
+      var holeX = isStd ? WALK : 0;
+
+      var plate = plateMesh(PLATE_W, PLATE_D, PLATE_T, HOLE_R, holeX, isStd ? RED : GREEN);
+      group.add(plate.grp);
+
+      /* the punch mark the drill was meant to follow */
+      var markMat = new THREE.MeshBasicMaterial({
+        color: isStd ? 0xff6a52 : 0x66e0a0, transparent: true, opacity: isStd ? 0.85 : 0.0
+      });
+      var markG = new THREE.Group();
+      var barA = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.06, 0.32), markMat);
+      barA.position.set(0, PLATE_T / 2 + 0.05, 0);
+      var barB = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 7.5), markMat);
+      barB.position.set(0, PLATE_T / 2 + 0.05, 0);
+      markG.add(barA, barB);
+      if (isStd) group.add(markG);
+
+      var drill = buildDrill(CFG[kind]);
+      drill.group.position.y = START_Y;
+      group.add(drill.group);
+
+      /* chips ride with the drill so they stay in the flute while it turns */
+      var chips = new THREE.Group();
+      drill.group.add(chips);
+
+      /* long swarf for the plain drill: it grows out of the flute and stays */
+      var longChips = [];
+      if (isStd) {
+        for (var k = 0; k < 3; k++) {
+          var g = chipHelix({
+            turns: 2.4 + 0.4 * k, r0: R * (1.02 + 0.05 * k), rise: 13 + 6 * k,
+            phase: k * 2.1, tubeR: 0.30, tub: 90, taper: 0.2
+          });
+          var m = new THREE.Mesh(g, chipMat);
+          m.position.y = -END_Y + 0.6;
+          m.userData.count = g.index.count;
+          g.setDrawRange(0, 0);
+          chips.add(m);
+          longChips.push(m);
+        }
+      }
+
+      /* small curls for the UCOD: they climb the wide parabolic flute */
+      var CURL_N = 12;
+      var curls = [];
+      if (!isStd) {
+        var curlGeo = chipHelix({
+          turns: 1.5, r0: 0.85, rise: 1.7, phase: 0, tubeR: 0.14, tub: 26, taper: 0.25
+        });
+        for (var c = 0; c < CURL_N; c++) {
+          var cm = new THREE.Mesh(curlGeo, chipMat);
+          cm.visible = false;
+          chips.add(cm);
+          curls.push({ mesh: cm, ph: c / CURL_N, seed: c * 1.7 });
+        }
+      }
+
+      var labels = new THREE.Group();
+      group.add(labels);
+
+      return {
+        kind: kind,
+        isStd: isStd,
+        group: group,
+        plate: plate,
+        drill: drill,
+        chips: chips,
+        longChips: longChips,
+        curls: curls,
+        holeX: holeX,
+        state: { phase: 'idle', t: 0 }
+      };
+    }
+
+    var stdA = makeAssembly('std');
+    var ucodA = makeAssembly('ucod');
+    stdA.group.position.x = -28;
+    ucodA.group.position.x = 28;
+    scene.add(stdA.group);
+    scene.add(ucodA.group);
+
+    var labelScale = Math.min(1.1, Math.max(0.72, (host.clientWidth || 520) / 520));
+    function makeTag(text, color, x, y, z) {
+      var sp = labelSprite(THREE, text, color);
+      sp.scale.multiplyScalar(labelScale * 0.9);
+      sp.position.set(x, y, z);
+      return sp;
+    }
+    var tagStd = makeTag('일반 코발트드릴', '#ff5a3c', -16, 9, 4);
+    var tagUcod = makeTag('마사무네 UCOD', '#43e29a', 16, 9, 4);
+    stdA.group.add(tagStd);
+    ucodA.group.add(tagUcod);
+
+    var warnStd = makeTag('센터 이탈 ✕', '#ff5a3c', -13, -1.5, 9);
+    var okUcod = makeTag('정위치 직진 ✓', '#43e29a', 13, -1.5, 9);
+    warnStd.visible = false;
+    okUcod.visible = false;
+    stdA.group.add(warnStd);
+    ucodA.group.add(okUcod);
+
+    diag.ucodBuild = {
+      std: { hp: +stdA.drill.hp.toFixed(2), len: DRILL_L, walk: WALK },
+      ucod: { hp: +ucodA.drill.hp.toFixed(2), len: DRILL_L },
+      hole: +(HOLE_R * 2).toFixed(2),
+      verts: stdA.drill.geo.attributes.position.count + ucodA.drill.geo.attributes.position.count
+    };
+
+    /* ---- status */
+    var statusEl = document.getElementById('ucodStatus');
+    var statusSpan = statusEl ? statusEl.querySelector('span') : null;
+    function setStatus(text, tone) {
+      if (!statusEl) return;
+      statusEl.className = 'lnj-status' + (tone ? ' ' + tone : '');
+      if (statusSpan) statusSpan.textContent = text;
+    }
+
+    var COMPARE_STATUS = '좌 · 일반 코발트드릴 센터 이탈 / 우 · 마사무네 UCOD 정위치 진입';
+    var userMoved = false;
+    var visible = true;
+    var playing = true;
+
+    function easeInOut(p) {
+      return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    }
+
+    /* ---- framing */
+    function fit() {
+      var box = new THREE.Box3();
+      [stdA, ucodA].forEach(function (a) {
+        a.group.updateMatrixWorld(true);
+        box.expandByObject(a.plate.grp);
+        var keep = a.drill.group.position.y;
+        a.drill.group.position.y = START_Y;
+        a.group.updateMatrixWorld(true);
+        box.expandByObject(a.drill.group);
+        a.drill.group.position.y = keep;
+        a.group.updateMatrixWorld(true);
+      });
+      var size = box.getSize(new THREE.Vector3());
+      var centre = box.getCenter(new THREE.Vector3());
+      var vFov = (camera.fov * Math.PI) / 180;
+      var hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+      var dir = new THREE.Vector3(0.04, 0.20, 1).normalize();
+      var elev = Math.asin(Math.abs(dir.y));
+      var projH = size.y * Math.cos(elev) + size.z * Math.sin(elev);
+      var distV = projH / 2 / Math.tan(vFov / 2);
+      var distH = Math.hypot(size.x, size.z) / 2 / Math.tan(hFov / 2);
+      var dist = Math.max(distV, distH) * 1.34;
+      controls.target.copy(centre);
+      camera.position.copy(centre).add(dir.multiplyScalar(dist));
+      controls.minDistance = dist * 0.45;
+      controls.maxDistance = dist * 3.0;
+      camera.near = Math.max(0.4, dist * 0.08);
+      camera.far = dist * 8;
+      camera.updateProjectionMatrix();
+      controls.update();
+      diag.ucodCam = {
+        dist: Math.round(dist),
+        size: size.toArray().map(function (n) { return Math.round(n); })
+      };
+    }
+
+    /* ---- playback */
+    function resetChips(a) {
+      if (a.longChips.length) {
+        a.longChips.forEach(function (m) { m.geometry.setDrawRange(0, 0); });
+      }
+      a.curls.forEach(function (c) {
+        c.mesh.visible = false;
+      });
+    }
+
+    function replay() {
+      [stdA, ucodA].forEach(function (a) {
+        a.state = { phase: 'descend', t: 0 };
+        a.drill.group.position.set(0, START_Y, 0);
+        a.drill.group.rotation.set(0, 0, 0);
+        a.plate.rimMat.color.setHex(a.isStd ? RED : GREEN);
+        a.plate.rimMat.opacity = 0.92;
+        resetChips(a);
+      });
+      warnStd.visible = false;
+      okUcod.visible = false;
+      playing = true;
+      setStatus(COMPARE_STATUS, '');
+    }
+
+    function stepStd(a, dt) {
+      var st = a.state;
+      var tl = TIMING.std;
+      if (st.phase === 'descend') {
+        st.t += dt;
+        var p = Math.min(1, st.t / tl.dur);
+        var e = easeInOut(p);
+        a.drill.group.position.y = START_Y + (END_Y - START_Y) * e;
+        a.drill.group.rotation.y += dt * (2.0 + 10 * (1 - p));
+        /* past the moment the point touches, the plain drill skates off the
+           mark: the axis shifts, tilts and shakes before it finally bites */
+        var con = smoothstep(0.52, 0.80, p);
+        var wob = Math.sin(st.t * 26) * 0.9 * (1 - smoothstep(0.80, 0.95, p));
+        a.drill.group.position.x = WALK * con + wob * con;
+        a.drill.group.rotation.z = -0.055 * con + Math.sin(st.t * 21) * 0.012 * con;
+        if (p > 0.55) {
+          warnStd.visible = true;
+          a.plate.rimMat.color.setHex(RED);
+        }
+        if (p >= 1) {
+          st.phase = 'drill';
+          st.t = 0;
+          a.drill.group.position.x = WALK;
+        }
+      } else if (st.phase === 'drill') {
+        st.t += dt;
+        a.drill.group.rotation.y += dt * 3.0;
+        a.drill.group.position.y = END_Y + Math.sin(st.t * 2.2) * 0.06;
+        a.drill.group.position.x = WALK + Math.sin(st.t * 3.4) * 0.10;
+        var g = Math.min(1, st.t / 1.6);
+        a.longChips.forEach(function (m, idx) {
+          var gg = Math.min(1, Math.max(0, (g - idx * 0.16) / 0.7));
+          m.geometry.setDrawRange(0, Math.floor(m.userData.count * gg));
+        });
+        a.plate.rimMat.opacity = 0.55 + 0.4 * Math.abs(Math.sin(st.t * 4.6));
+        if (st.t > tl.hold) {
+          st.phase = 'wait';
+          st.t = 0;
+        }
+      } else if (st.phase === 'wait') {
+        st.t += dt;
+        if (st.t > 1.2) restartIfBoth();
+      }
+    }
+
+    function stepUcod(a, dt) {
+      var st = a.state;
+      var tl = TIMING.ucod;
+      if (st.phase === 'descend') {
+        st.t += dt;
+        var p = Math.min(1, st.t / tl.dur);
+        var e = easeInOut(p);
+        a.drill.group.position.y = START_Y + (END_Y - START_Y) * e;
+        a.drill.group.rotation.y += dt * (2.0 + 10 * (1 - p));
+        a.drill.group.rotation.z = 0;
+        if (p > 0.55) {
+          okUcod.visible = true;
+          a.plate.rimMat.color.setHex(GREEN);
+        }
+        if (p >= 1) {
+          st.phase = 'drill';
+          st.t = 0;
+          setStatus('좌 · 센터 이탈·칩 엉킴 / 우 · 센타작업 NO·칩 상방 배출', 'ok');
+        }
+      } else if (st.phase === 'drill') {
+        st.t += dt;
+        a.drill.group.rotation.y += dt * 3.0;
+        a.drill.group.position.y = END_Y + Math.sin(st.t * 2.2) * 0.06;
+        /* short curls climb the flute and fly clear at the top */
+        var speed = 0.34;
+        a.curls.forEach(function (c) {
+          c.ph = (c.ph + dt * speed) % 1;
+          var yy = (-END_Y + 0.5) + c.ph * (a.drill.L * 0.62);
+          var th = (TAU / 26) * yy + c.seed;
+          var rr = R * 0.56;
+          c.mesh.position.set(Math.cos(th) * rr, yy, Math.sin(th) * rr);
+          c.mesh.rotation.set(c.seed + yy * 0.4, th, c.seed * 2);
+          var sc = smoothstep(0, 0.08, c.ph) * (1 - smoothstep(0.82, 1, c.ph));
+          c.mesh.scale.setScalar(0.55 + 0.55 * sc);
+          c.mesh.visible = sc > 0.05;
+        });
+        a.plate.rimMat.opacity = 0.7 + 0.28 * Math.abs(Math.sin(st.t * 3.0));
+        if (st.t > tl.hold) {
+          st.phase = 'wait';
+          st.t = 0;
+        }
+      } else if (st.phase === 'wait') {
+        st.t += dt;
+        if (st.t > 1.2) restartIfBoth();
+      }
+    }
+
+    function restartIfBoth() {
+      if (stdA.state.phase === 'wait' && ucodA.state.phase === 'wait') replay();
+    }
+
+    addTick(function (dt) {
+      if (!visible || !playing) {
+        controls.update();
+        renderer.render(scene, camera);
+        return;
+      }
+      stepStd(stdA, dt);
+      stepUcod(ucodA, dt);
+      controls.update();
+      renderer.render(scene, camera);
+      diag.frames.ucod++;
+      if (diag.frames.ucod % 120 === 0) {
+        diag.ucodDbg = {
+          cam: camera.position.toArray().map(function (n) { return +n.toFixed(1); }),
+          stdY: +stdA.drill.group.position.y.toFixed(1),
+          stdX: +stdA.drill.group.position.x.toFixed(2),
+          phase: stdA.state.phase,
+          buf: renderer.domElement.width + 'x' + renderer.domElement.height
+        };
+      }
+    });
+
+    function resize() {
+      var w = host.clientWidth;
+      var h = host.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      if (!userMoved) fit();
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(resize).observe(host);
+    } else {
+      window.addEventListener('resize', resize);
+    }
+
+    controls.addEventListener('start', function () {
+      userMoved = true;
+      controls.autoRotate = false;
+    });
+
+    var bReplay = document.getElementById('ucodReplay');
+    if (bReplay) bReplay.addEventListener('click', function () { replay(); });
+
+    watchVisible(host, function (v) {
+      visible = v;
+      if (v && stdA.state.phase === 'idle') replay();
+    });
+
+    host.hidden = false;
+    var fallback = document.getElementById('ucodFallback');
+    if (fallback) fallback.hidden = true;
+    var toolbar = document.getElementById('ucodToolbar');
+    if (toolbar) toolbar.hidden = false;
+
+    resize();
+    fit();
+    replay();
+    setTimeout(function () { if (!userMoved) fit(); }, 320);
+
+    canvas.addEventListener('webglcontextlost', function (e) {
+      e.preventDefault();
+      visible = false;
+      diag.errors.push('ucod: context lost');
+    });
+
+    return {
+      replay: replay,
+      setActive: function (v) {
+        v = !!v;
+        if (v === visible) {
+          if (v) resize();
+          return;
+        }
+        visible = v;
+        if (v) resize();
+      }
+    };
+  }
+
+  /* ------------------------------------------------------------------ *
    * boot
    * ------------------------------------------------------------------ */
 
@@ -2173,11 +2776,17 @@
   var lnjetFallback = document.getElementById('lnjetFallback');
   var lnjSwitch = document.getElementById('lnjSwitch');
   var lnjToolbar = document.getElementById('lnjToolbar');
+  var ucodHost = document.getElementById('ucodViewer');
+  var ucodFallback = document.getElementById('ucodFallback');
+  var ucodSwitch = document.getElementById('ucodSwitch');
+  var ucodToolbar = document.getElementById('ucodToolbar');
 
   var heroApi = null;
   var heroLoading = false;
   var lnjetApi = null;
   var lnjetLoading = false;
+  var ucodApi = null;
+  var ucodLoading = false;
 
   var HINT_READY = '드래그해서 돌려 보세요';
   var HINT_LOADING = '3D 모델 준비 중…';
@@ -2294,4 +2903,54 @@
 
   /* default view: the comparison GIF */
   showLnjet('gif');
+
+  /* ---- UCOD card: the 3D comparison is the default view, so it is built as
+     soon as the card comes near the viewport; the GIF stays as the fallback
+     when WebGL or the CDN is unavailable ---- */
+  function showUcod(view) {
+    var is3d = view === '3d' && !!ucodApi;
+    if (ucodHost) ucodHost.hidden = !is3d;
+    if (ucodFallback) ucodFallback.hidden = is3d;
+    if (ucodToolbar) ucodToolbar.hidden = !is3d;
+    markSwitch(ucodSwitch, is3d ? '3d' : 'gif');
+    if (ucodApi) ucodApi.setActive(is3d);
+  }
+
+  function bootUcod() {
+    if (ucodApi) {
+      showUcod('3d');
+      return;
+    }
+    if (ucodLoading || !ucodHost) return;
+    ucodLoading = true;
+    if (ucodHost) ucodHost.hidden = false;
+    if (ucodFallback) ucodFallback.hidden = true;
+    if (ucodToolbar) ucodToolbar.hidden = false;
+    markSwitch(ucodSwitch, '3d');
+    Promise.all([loadThree(), import('three/addons/controls/OrbitControls.js')])
+      .then(function (res) {
+        ucodApi = createUcod(res[0], res[1].OrbitControls, ucodHost);
+        diag.ucod = true;
+        ucodLoading = false;
+        showUcod('3d');
+      })
+      .catch(function (e) {
+        diag.errors.push('ucod-init: ' + (e && e.message ? e.message : e));
+        ucodLoading = false;
+        ucodApi = null;
+        showUcod('gif');
+      });
+  }
+
+  if (ucodSwitch) {
+    ucodSwitch.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-view]') : null;
+      if (!b) return;
+      if (b.getAttribute('data-view') === '3d') bootUcod();
+      else showUcod('gif');
+    });
+  }
+
+  showUcod('gif');
+  if (ucodHost) onceVisible(ucodHost, function () { bootUcod(); }, '300px 0px');
 })();
