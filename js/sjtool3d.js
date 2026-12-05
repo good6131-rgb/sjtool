@@ -2952,5 +2952,9 @@
   }
 
   showUcod('gif');
-  if (ucodHost) onceVisible(ucodHost, function () { bootUcod(); }, '300px 0px');
+  /* observe the visible placeholder, not the hidden viewer: an element with
+     the hidden attribute never intersects */
+  if (ucodFallback || ucodHost) {
+    onceVisible(ucodFallback || ucodHost, function () { bootUcod(); }, '300px 0px');
+  }
 })();
