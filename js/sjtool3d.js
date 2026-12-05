@@ -2420,7 +2420,9 @@
 
     var START_Y = 14.0;
     var END_Y = 1.8;              /* the point just bites the top face */
-    var PLATE_TOP = PLATE_T / 2;
+    /* the extruded bevel carries the plate 0.3 past its half thickness, so the
+       face the point meets is 0.3 higher than PLATE_T / 2 (CHIP_BASE agrees) */
+    var PLATE_TOP = PLATE_T / 2 + 0.3;
     var CHIP_BASE = PLATE_T / 2 + 0.3 - END_Y;
 
     /* where the descent crosses the bare top face, so the bite and the slide
