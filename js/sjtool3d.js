@@ -2194,7 +2194,7 @@
     var key = new THREE.DirectionalLight(0xfff4e8, 2.1);
     key.position.set(-60, 120, 100);
     scene.add(key);
-    var rimL = new THREE.DirectionalLight(0xff5a2f, 0.9);
+    var rimL = new THREE.DirectionalLight(0xff6a3a, 0.55);
     rimL.position.set(110, 40, -100);
     scene.add(rimL);
     var cool = new THREE.DirectionalLight(0xbcdfff, 1.3);
@@ -2226,8 +2226,8 @@
       clearcoat: 0.2, clearcoatRoughness: 0.4, envMapIntensity: 1.0
     });
     var chipMat = new THREE.MeshStandardMaterial({
-      color: 0xd3dbe4, metalness: 0.95, roughness: 0.30,
-      emissive: 0x1a2028, emissiveIntensity: 1, envMapIntensity: 1.7
+      color: 0xe4eaf0, metalness: 0.85, roughness: 0.26,
+      emissive: 0x2a3a4c, emissiveIntensity: 0.7, envMapIntensity: 1.8
     });
     var grain = streakTexture(THREE, { base: '#a8a8a8', lines: 180 });
     grain.repeat.set(2, 2);
@@ -2369,26 +2369,26 @@
     }
 
     /* ---- assembly --------------------------------------------------------- */
-    var PLATE_W = 30;
-    var PLATE_D = 22;
+    var PLATE_W = 28;
+    var PLATE_D = 20;
     var PLATE_T = 5;
     var R = 3.6;
-    var DRILL_L = 30;
+    var DRILL_L = 42;
     var WALK = 2.3;              /* how far the plain drill skates off the mark */
     var HOLE_R = R + 0.12;
 
     var CFG = {
       std: {
-        R: R, L: DRILL_L, flutes: 2, pitch: 27, half: 0.50, depth: 0.32,
-        fluteLen: 19.5, pointAngle: 118, mat: stdMat, tint: 0xbfc7d2
+        R: R, L: DRILL_L, flutes: 2, pitch: 30, half: 0.52, depth: 0.38,
+        fluteLen: 27, pointAngle: 118, mat: stdMat, tint: 0xbfc7d2
       },
       ucod: {
-        R: R, L: DRILL_L, flutes: 2, pitch: 22, half: 0.80, depth: 0.46,
-        fluteLen: 20.5, pointAngle: 135, mat: ucodMat, tint: 0xd8d69a
+        R: R, L: DRILL_L, flutes: 2, pitch: 24, half: 0.82, depth: 0.50,
+        fluteLen: 28.5, pointAngle: 135, mat: ucodMat, tint: 0xd8d69a
       }
     };
 
-    var START_Y = 13.0;
+    var START_Y = 14.0;
     var END_Y = -1.6;
     var TIMING = {
       std: { dur: 2.2, hold: 5.2 },
@@ -2428,8 +2428,8 @@
       if (isStd) {
         for (var k = 0; k < 3; k++) {
           var g = chipHelix({
-            turns: 2.4 + 0.4 * k, r0: R * (1.02 + 0.05 * k), rise: 13 + 6 * k,
-            phase: k * 2.1, tubeR: 0.30, tub: 90, taper: 0.2
+            turns: 1.9 + 0.3 * k, r0: R * (1.04 + 0.05 * k), rise: 15 + 7 * k,
+            phase: k * 2.1, tubeR: 0.24, tub: 90, taper: 0.18
           });
           var m = new THREE.Mesh(g, chipMat);
           m.position.y = -END_Y + 0.6;
@@ -2445,7 +2445,7 @@
       var curls = [];
       if (!isStd) {
         var curlGeo = chipHelix({
-          turns: 1.5, r0: 0.85, rise: 1.7, phase: 0, tubeR: 0.14, tub: 26, taper: 0.25
+          turns: 1.8, r0: 0.9, rise: 2.6, phase: 0, tubeR: 0.22, tub: 26, taper: 0.22
         });
         for (var c = 0; c < CURL_N; c++) {
           var cm = new THREE.Mesh(curlGeo, chipMat);
@@ -2474,8 +2474,8 @@
 
     var stdA = makeAssembly('std');
     var ucodA = makeAssembly('ucod');
-    stdA.group.position.x = -28;
-    ucodA.group.position.x = 28;
+    stdA.group.position.x = -24;
+    ucodA.group.position.x = 24;
     scene.add(stdA.group);
     scene.add(ucodA.group);
 
@@ -2486,13 +2486,13 @@
       sp.position.set(x, y, z);
       return sp;
     }
-    var tagStd = makeTag('일반 코발트드릴', '#ff5a3c', -18, 15, 2);
-    var tagUcod = makeTag('마사무네 UCOD', '#43e29a', 18, 15, 2);
+    var tagStd = makeTag('일반 코발트드릴', '#ff5a3c', 0, DRILL_L + 5, 0);
+    var tagUcod = makeTag('마사무네 UCOD', '#43e29a', 0, DRILL_L + 5, 0);
     stdA.group.add(tagStd);
     ucodA.group.add(tagUcod);
 
-    var warnStd = makeTag('센터 이탈 ✕', '#ff5a3c', -16, -10, 8);
-    var okUcod = makeTag('정위치 직진 ✓', '#43e29a', 16, -10, 8);
+    var warnStd = makeTag('센터 이탈 ✕', '#ff5a3c', -7.5, 2.5, 11);
+    var okUcod = makeTag('정위치 직진 ✓', '#43e29a', 7.5, 2.5, 11);
     warnStd.visible = false;
     okUcod.visible = false;
     stdA.group.add(warnStd);
@@ -2540,7 +2540,7 @@
       var centre = box.getCenter(new THREE.Vector3());
       var vFov = (camera.fov * Math.PI) / 180;
       var hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
-      var dir = new THREE.Vector3(0.06, 0.40, 1).normalize();
+      var dir = new THREE.Vector3(0.06, 0.32, 1).normalize();
       var elev = Math.asin(Math.abs(dir.y));
       var projH = size.y * Math.cos(elev) + size.z * Math.sin(elev);
       var distV = projH / 2 / Math.tan(vFov / 2);
@@ -2659,7 +2659,7 @@
           c.ph = (c.ph + dt * speed) % 1;
           var yy = (-END_Y + 0.5) + c.ph * (a.drill.L * 0.62);
           var th = (TAU / 26) * yy + c.seed;
-          var rr = R * 0.56;
+          var rr = R * 0.97;
           c.mesh.position.set(Math.cos(th) * rr, yy, Math.sin(th) * rr);
           c.mesh.rotation.set(c.seed + yy * 0.4, th, c.seed * 2);
           var sc = smoothstep(0, 0.08, c.ph) * (1 - smoothstep(0.82, 1, c.ph));
