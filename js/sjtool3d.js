@@ -2369,30 +2369,30 @@
     }
 
     /* ---- assembly --------------------------------------------------------- */
-    var PLATE_W = 42;
-    var PLATE_D = 28;
-    var PLATE_T = 6;
-    var R = 3.0;
-    var DRILL_L = 36;
+    var PLATE_W = 30;
+    var PLATE_D = 22;
+    var PLATE_T = 5;
+    var R = 3.6;
+    var DRILL_L = 30;
     var WALK = 2.3;              /* how far the plain drill skates off the mark */
     var HOLE_R = R + 0.12;
 
     var CFG = {
       std: {
-        R: R, L: DRILL_L, flutes: 2, pitch: 30, half: 0.52, depth: 0.30,
-        fluteLen: 23, pointAngle: 118, mat: stdMat, tint: 0xbfc7d2
+        R: R, L: DRILL_L, flutes: 2, pitch: 27, half: 0.50, depth: 0.32,
+        fluteLen: 19.5, pointAngle: 118, mat: stdMat, tint: 0xbfc7d2
       },
       ucod: {
-        R: R, L: DRILL_L, flutes: 2, pitch: 26, half: 0.78, depth: 0.42,
-        fluteLen: 24, pointAngle: 135, mat: ucodMat, tint: 0xd8d69a
+        R: R, L: DRILL_L, flutes: 2, pitch: 22, half: 0.80, depth: 0.46,
+        fluteLen: 20.5, pointAngle: 135, mat: ucodMat, tint: 0xd8d69a
       }
     };
 
-    var START_Y = 17.0;
-    var END_Y = -8.4;
+    var START_Y = 13.0;
+    var END_Y = -1.6;
     var TIMING = {
-      std: { dur: 2.1, hold: 4.6 },
-      ucod: { dur: 2.1, hold: 4.6 }
+      std: { dur: 2.2, hold: 5.2 },
+      ucod: { dur: 2.2, hold: 5.2 }
     };
 
     function makeAssembly(kind) {
@@ -2479,20 +2479,20 @@
     scene.add(stdA.group);
     scene.add(ucodA.group);
 
-    var labelScale = Math.min(1.1, Math.max(0.72, (host.clientWidth || 520) / 520));
+    var labelScale = Math.min(1.35, Math.max(0.85, (host.clientWidth || 520) / 400));
     function makeTag(text, color, x, y, z) {
       var sp = labelSprite(THREE, text, color);
       sp.scale.multiplyScalar(labelScale * 0.9);
       sp.position.set(x, y, z);
       return sp;
     }
-    var tagStd = makeTag('일반 코발트드릴', '#ff5a3c', -16, 9, 4);
-    var tagUcod = makeTag('마사무네 UCOD', '#43e29a', 16, 9, 4);
+    var tagStd = makeTag('일반 코발트드릴', '#ff5a3c', -18, 15, 2);
+    var tagUcod = makeTag('마사무네 UCOD', '#43e29a', 18, 15, 2);
     stdA.group.add(tagStd);
     ucodA.group.add(tagUcod);
 
-    var warnStd = makeTag('센터 이탈 ✕', '#ff5a3c', -13, -1.5, 9);
-    var okUcod = makeTag('정위치 직진 ✓', '#43e29a', 13, -1.5, 9);
+    var warnStd = makeTag('센터 이탈 ✕', '#ff5a3c', -16, -10, 8);
+    var okUcod = makeTag('정위치 직진 ✓', '#43e29a', 16, -10, 8);
     warnStd.visible = false;
     okUcod.visible = false;
     stdA.group.add(warnStd);
@@ -2530,7 +2530,7 @@
         a.group.updateMatrixWorld(true);
         box.expandByObject(a.plate.grp);
         var keep = a.drill.group.position.y;
-        a.drill.group.position.y = START_Y;
+        a.drill.group.position.y = END_Y;
         a.group.updateMatrixWorld(true);
         box.expandByObject(a.drill.group);
         a.drill.group.position.y = keep;
@@ -2540,12 +2540,12 @@
       var centre = box.getCenter(new THREE.Vector3());
       var vFov = (camera.fov * Math.PI) / 180;
       var hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
-      var dir = new THREE.Vector3(0.04, 0.20, 1).normalize();
+      var dir = new THREE.Vector3(0.06, 0.40, 1).normalize();
       var elev = Math.asin(Math.abs(dir.y));
       var projH = size.y * Math.cos(elev) + size.z * Math.sin(elev);
       var distV = projH / 2 / Math.tan(vFov / 2);
       var distH = Math.hypot(size.x, size.z) / 2 / Math.tan(hFov / 2);
-      var dist = Math.max(distV, distH) * 1.34;
+      var dist = Math.max(distV, distH) * 1.24;
       controls.target.copy(centre);
       camera.position.copy(centre).add(dir.multiplyScalar(dist));
       controls.minDistance = dist * 0.45;
