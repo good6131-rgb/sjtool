@@ -2295,7 +2295,7 @@
       grp.add(tipCap);
       var topCap = new THREE.Mesh(new THREE.CircleGeometry(R * 0.999, 40), o.mat);
       topCap.rotation.x = -Math.PI / 2;
-      topCap.position.y = L;
+      topCap.position.y = L + 0.012;
       grp.add(topCap);
 
       return { group: grp, geo: geo, hp: hp, L: L, R: R };
@@ -2428,8 +2428,8 @@
       if (isStd) {
         for (var k = 0; k < 3; k++) {
           var g = chipHelix({
-            turns: 1.9 + 0.3 * k, r0: R * (1.04 + 0.05 * k), rise: 15 + 7 * k,
-            phase: k * 2.1, tubeR: 0.24, tub: 90, taper: 0.18
+            turns: 1.45 + 0.25 * k, r0: R * (1.0 + 0.06 * k), rise: 17 + 8 * k,
+            phase: k * 2.1, tubeR: 0.28, tub: 90, taper: 0.16
           });
           var m = new THREE.Mesh(g, chipMat);
           m.position.y = -END_Y + 0.6;
@@ -2538,6 +2538,9 @@
       });
       var size = box.getSize(new THREE.Vector3());
       var centre = box.getCenter(new THREE.Vector3());
+      /* headroom for the name tags that float above each drill */
+      size.y += 7;
+      centre.y += 3.0;
       var vFov = (camera.fov * Math.PI) / 180;
       var hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
       var dir = new THREE.Vector3(0.06, 0.32, 1).normalize();
@@ -2545,7 +2548,7 @@
       var projH = size.y * Math.cos(elev) + size.z * Math.sin(elev);
       var distV = projH / 2 / Math.tan(vFov / 2);
       var distH = Math.hypot(size.x, size.z) / 2 / Math.tan(hFov / 2);
-      var dist = Math.max(distV, distH) * 1.24;
+      var dist = Math.max(distV, distH) * 1.22;
       controls.target.copy(centre);
       camera.position.copy(centre).add(dir.multiplyScalar(dist));
       controls.minDistance = dist * 0.45;
@@ -2654,16 +2657,16 @@
         a.drill.group.rotation.y += dt * 3.0;
         a.drill.group.position.y = END_Y + Math.sin(st.t * 2.2) * 0.06;
         /* short curls climb the flute and fly clear at the top */
-        var speed = 0.34;
+        var speed = 0.26;
         a.curls.forEach(function (c) {
           c.ph = (c.ph + dt * speed) % 1;
-          var yy = (-END_Y + 0.5) + c.ph * (a.drill.L * 0.62);
-          var th = (TAU / 26) * yy + c.seed;
-          var rr = R * 0.97;
+          var yy = 1.6 + c.ph * (a.drill.L * 0.82);
+          var th = c.seed + c.ph * 3.2;
+          var rr = R * (0.85 + 0.65 * c.ph);
           c.mesh.position.set(Math.cos(th) * rr, yy, Math.sin(th) * rr);
-          c.mesh.rotation.set(c.seed + yy * 0.4, th, c.seed * 2);
-          var sc = smoothstep(0, 0.08, c.ph) * (1 - smoothstep(0.82, 1, c.ph));
-          c.mesh.scale.setScalar(0.55 + 0.55 * sc);
+          c.mesh.rotation.set(c.seed + yy * 0.5, th * 1.4, c.seed * 2);
+          var sc = smoothstep(0, 0.06, c.ph) * (1 - smoothstep(0.80, 1, c.ph));
+          c.mesh.scale.setScalar(0.45 + 0.65 * sc);
           c.mesh.visible = sc > 0.05;
         });
         a.plate.rimMat.opacity = 0.7 + 0.28 * Math.abs(Math.sin(st.t * 3.0));
