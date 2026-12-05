@@ -2222,7 +2222,7 @@
       clearcoat: 0.30, clearcoatRoughness: 0.26, envMapIntensity: 1.45
     });
     var plateMat = new THREE.MeshPhysicalMaterial({
-      color: 0x2f353d, metalness: 0.85, roughness: 0.42,
+      color: 0x39414b, metalness: 0.82, roughness: 0.44,
       clearcoat: 0.2, clearcoatRoughness: 0.4, envMapIntensity: 1.0
     });
     var chipMat = new THREE.MeshStandardMaterial({
@@ -2374,7 +2374,7 @@
     var PLATE_T = 5;
     var R = 3.6;
     var DRILL_L = 42;
-    var WALK = 2.3;              /* how far the plain drill skates off the mark */
+    var WALK = 3.2;              /* how far the plain drill skates off the mark */
     var HOLE_R = R + 0.12;
 
     var CFG = {
@@ -2540,7 +2540,7 @@
       var centre = box.getCenter(new THREE.Vector3());
       /* headroom for the name tags that float above each drill */
       size.y += 7;
-      centre.y += 3.0;
+      centre.y += 1.2;
       var vFov = (camera.fov * Math.PI) / 180;
       var hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
       var dir = new THREE.Vector3(0.06, 0.32, 1).normalize();
