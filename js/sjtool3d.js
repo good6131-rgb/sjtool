@@ -2389,7 +2389,8 @@
     };
 
     var START_Y = 14.0;
-    var END_Y = -1.6;
+    var END_Y = 1.8;              /* the point just bites the top face */
+    var CHIP_BASE = PLATE_T / 2 + 0.3 - END_Y;
     var TIMING = {
       std: { dur: 2.2, hold: 5.2 },
       ucod: { dur: 2.2, hold: 5.2 }
@@ -2432,7 +2433,7 @@
             phase: k * 2.1, tubeR: 0.28, tub: 90, taper: 0.16
           });
           var m = new THREE.Mesh(g, chipMat);
-          m.position.y = -END_Y + 0.6;
+          m.position.y = CHIP_BASE;
           m.userData.count = g.index.count;
           g.setDrawRange(0, 0);
           chips.add(m);
@@ -2660,7 +2661,7 @@
         var speed = 0.26;
         a.curls.forEach(function (c) {
           c.ph = (c.ph + dt * speed) % 1;
-          var yy = 1.6 + c.ph * (a.drill.L * 0.82);
+          var yy = CHIP_BASE + c.ph * (a.drill.L * 0.82);
           var th = c.seed + c.ph * 3.2;
           var rr = R * (0.85 + 0.65 * c.ph);
           c.mesh.position.set(Math.cos(th) * rr, yy, Math.sin(th) * rr);
