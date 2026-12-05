@@ -2301,7 +2301,8 @@
       return { group: grp, geo: geo, hp: hp, L: L, R: R };
     }
 
-    /* ---- workpiece plate with a bore at (hx, 0) */
+    /* ---- workpiece plate; the bore at (hx, 0) only exists once it is cut, so
+       the face the drill meets is a bare, flat one */
     function plateGeo(w, d, t, holeR, hx) {
       var hw = w / 2;
       var hd = d / 2;
@@ -2316,9 +2317,11 @@
       shape.quadraticCurveTo(-hw, hd, -hw, hd - rad);
       shape.lineTo(-hw, -hd + rad);
       shape.quadraticCurveTo(-hw, -hd, -hw + rad, -hd);
-      var hole = new THREE.Path();
-      hole.absarc(hx, 0, holeR, 0, TAU, true);
-      shape.holes.push(hole);
+      if (holeR >= 0.45) {
+        var hole = new THREE.Path();
+        hole.absarc(hx, 0, holeR, 0, TAU, true);
+        shape.holes.push(hole);
+      }
       var geo = new THREE.ExtrudeGeometry(shape, {
         depth: t, bevelEnabled: true, bevelSize: 0.3, bevelThickness: 0.3,
         bevelSegments: 1, curveSegments: 48, steps: 1
@@ -2328,25 +2331,52 @@
       return geo;
     }
 
-    function plateMesh(w, d, t, holeR, hx, rimColor) {
+    function plateMesh(w, d, t, rimColor) {
       var grp = new THREE.Group();
-      var geo = plateGeo(w, d, t, holeR, hx);
-      var mesh = new THREE.Mesh(geo, plateMat);
+      var mesh = new THREE.Mesh(plateGeo(w, d, t, 0, 0), plateMat);
       grp.add(mesh);
       var eMat = new THREE.LineBasicMaterial({ color: 0x9fb6c9, transparent: true, opacity: 0.22 });
-      grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 24), eMat));
+      var edges = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 24), eMat);
+      grp.add(edges);
 
+      /* the ring only rides the hole once the hole is there */
       var rimMat = new THREE.MeshBasicMaterial({ color: rimColor, transparent: true, opacity: 0.92 });
-      var rimGeo = new THREE.TorusGeometry(holeR + 0.42, 0.10, 6, 64);
+      var rimGeo = new THREE.TorusGeometry(HOLE_R + 0.42, 0.10, 6, 64);
       var top = new THREE.Mesh(rimGeo, rimMat);
       top.rotation.x = -Math.PI / 2;
-      top.position.set(hx, t / 2 + 0.06, 0);
+      top.position.set(0, t / 2 + 0.06, 0);
+      top.visible = false;
       grp.add(top);
       var bot = new THREE.Mesh(rimGeo, rimMat);
       bot.rotation.x = -Math.PI / 2;
-      bot.position.set(hx, -t / 2 - 0.06, 0);
+      bot.position.set(0, -t / 2 - 0.06, 0);
+      bot.visible = false;
       grp.add(bot);
-      return { grp: grp, mesh: mesh, rimMat: rimMat, top: top, bot: bot };
+
+      /* ---- the bore grows under the point and stays where it was cut ---- */
+      var bore = { r: -1, x: 0 };
+      function setBore(r, x) {
+        r = Math.max(0, Math.min(HOLE_R, r));
+        if (r === bore.r && x === bore.x) return;
+        bore.r = r;
+        bore.x = x;
+        var g = plateGeo(w, d, t, r, x);
+        mesh.geometry.dispose();
+        mesh.geometry = g;
+        edges.geometry.dispose();
+        edges.geometry = new THREE.EdgesGeometry(g, 24);
+        var s = r / HOLE_R;
+        [top, bot].forEach(function (rm) {
+          rm.position.x = x;
+          rm.visible = s > 0.10;
+          rm.scale.setScalar(Math.max(0.02, s));
+        });
+      }
+      setBore(0, 0);
+      return {
+        grp: grp, mesh: mesh, rimMat: rimMat, top: top, bot: bot,
+        setBore: setBore, bore: bore
+      };
     }
 
     /* ---- chip: a helix that closes in as it twists, like a drilling swarf */
@@ -2390,7 +2420,44 @@
 
     var START_Y = 14.0;
     var END_Y = 1.8;              /* the point just bites the top face */
+    var PLATE_TOP = PLATE_T / 2;
     var CHIP_BASE = PLATE_T / 2 + 0.3 - END_Y;
+
+    /* where the descent crosses the bare top face, so the bite and the slide
+       off the mark start on the metal itself, not in mid-air */
+    function drillY(p) {
+      return START_Y + (END_Y - START_Y) * easeInOut(p);
+    }
+    var TOUCH_P = (function () {
+      var lo = 0, hi = 1, i, mid;
+      for (i = 0; i < 30; i++) {
+        mid = (lo + hi) / 2;
+        if (drillY(mid) > PLATE_TOP) lo = mid; else hi = mid;
+      }
+      return hi;
+    })();
+    var BITE_P = 0.19;            /* how long the bore takes to open under the point */
+    var BORE_STEPS = 10;          /* the bore is rebuilt in a few steps, never per frame */
+
+    /* the hole opens with the bite, and the entry slides with the drill.
+       Both are quantised, so a whole replay costs a dozen geometry rebuilds
+       instead of one per frame. */
+    function openBore(a, p, x, final) {
+      var grow = smoothstep(TOUCH_P, TOUCH_P + BITE_P, p);
+      a.markMat.opacity = a.markBase * (1 - smoothstep(0.14, 0.80, grow));
+      var r = grow <= 0 ? 0 : (HOLE_R * Math.max(1, Math.ceil(grow * BORE_STEPS))) / BORE_STEPS;
+      var qx = Math.round((x / WALK) * 8) / 8 * WALK;
+      if (final) {
+        r = HOLE_R;
+        qx = x;
+      }
+      if (r !== a.boreR || qx !== a.boreX) {
+        a.boreR = r;
+        a.boreX = qx;
+        a.plate.setBore(r, qx);
+      }
+      return grow;
+    }
     var TIMING = {
       std: { dur: 2.2, hold: 5.2 },
       ucod: { dur: 2.2, hold: 5.2 }
@@ -2399,14 +2466,15 @@
     function makeAssembly(kind) {
       var group = new THREE.Group();
       var isStd = kind === 'std';
-      var holeX = isStd ? WALK : 0;
 
-      var plate = plateMesh(PLATE_W, PLATE_D, PLATE_T, HOLE_R, holeX, isStd ? RED : GREEN);
+      var plate = plateMesh(PLATE_W, PLATE_D, PLATE_T, isStd ? RED : GREEN);
       group.add(plate.grp);
 
-      /* the punch mark the drill was meant to follow */
+      /* the punch mark the drill was meant to follow — the only thing on the
+         bare face before the point comes down */
+      var markBase = isStd ? 0.85 : 0.5;
       var markMat = new THREE.MeshBasicMaterial({
-        color: isStd ? 0xff6a52 : 0x66e0a0, transparent: true, opacity: isStd ? 0.85 : 0.0
+        color: isStd ? 0xff6a52 : 0x66e0a0, transparent: true, opacity: markBase
       });
       var markG = new THREE.Group();
       var barA = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.06, 0.32), markMat);
@@ -2414,7 +2482,7 @@
       var barB = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 7.5), markMat);
       barB.position.set(0, PLATE_T / 2 + 0.05, 0);
       markG.add(barA, barB);
-      if (isStd) group.add(markG);
+      group.add(markG);
 
       var drill = buildDrill(CFG[kind]);
       drill.group.position.y = START_Y;
@@ -2468,7 +2536,10 @@
         chips: chips,
         longChips: longChips,
         curls: curls,
-        holeX: holeX,
+        markMat: markMat,
+        markBase: markBase,
+        boreR: 0,
+        boreX: 0,
         state: { phase: 'idle', t: 0 }
       };
     }
@@ -2579,8 +2650,12 @@
         a.state = { phase: 'descend', t: 0 };
         a.drill.group.position.set(0, START_Y, 0);
         a.drill.group.rotation.set(0, 0, 0);
+        a.plate.setBore(0, 0);
+        a.boreR = 0;
+        a.boreX = 0;
         a.plate.rimMat.color.setHex(a.isStd ? RED : GREEN);
         a.plate.rimMat.opacity = 0.92;
+        a.markMat.opacity = a.markBase;
         resetChips(a);
       });
       warnStd.visible = false;
@@ -2595,23 +2670,25 @@
       if (st.phase === 'descend') {
         st.t += dt;
         var p = Math.min(1, st.t / tl.dur);
-        var e = easeInOut(p);
-        a.drill.group.position.y = START_Y + (END_Y - START_Y) * e;
+        a.drill.group.position.y = drillY(p);
         a.drill.group.rotation.y += dt * (2.0 + 10 * (1 - p));
-        /* past the moment the point touches, the plain drill skates off the
-           mark: the axis shifts, tilts and shakes before it finally bites */
-        var con = smoothstep(0.52, 0.80, p);
-        var wob = Math.sin(st.t * 26) * 0.9 * (1 - smoothstep(0.80, 0.95, p));
+        /* from the moment the point touches the bare face the plain drill
+           skates off the mark: the axis shifts and shakes, and the entry walks
+           away with it before it finally bites */
+        var con = smoothstep(TOUCH_P, 0.99, p);
+        var wob = Math.sin(st.t * 26) * 0.9 * (1 - smoothstep(0.86, 0.99, p));
         a.drill.group.position.x = WALK * con + wob * con;
         a.drill.group.rotation.z = -0.055 * con + Math.sin(st.t * 21) * 0.012 * con;
-        if (p > 0.55) {
+        if (con > 0) {
           warnStd.visible = true;
           a.plate.rimMat.color.setHex(RED);
+          openBore(a, p, WALK * con, false);
         }
         if (p >= 1) {
           st.phase = 'drill';
           st.t = 0;
           a.drill.group.position.x = WALK;
+          openBore(a, 1, WALK, true);
         }
       } else if (st.phase === 'drill') {
         st.t += dt;
@@ -2640,17 +2717,17 @@
       if (st.phase === 'descend') {
         st.t += dt;
         var p = Math.min(1, st.t / tl.dur);
-        var e = easeInOut(p);
-        a.drill.group.position.y = START_Y + (END_Y - START_Y) * e;
+        a.drill.group.position.y = drillY(p);
         a.drill.group.rotation.y += dt * (2.0 + 10 * (1 - p));
         a.drill.group.rotation.z = 0;
-        if (p > 0.55) {
+        if (p >= TOUCH_P) {
           okUcod.visible = true;
-          a.plate.rimMat.color.setHex(GREEN);
+          openBore(a, p, 0, false);
         }
         if (p >= 1) {
           st.phase = 'drill';
           st.t = 0;
+          openBore(a, 1, 0, true);
           setStatus('좌 · 센터 이탈·칩 엉킴 / 우 · 센타작업 NO·칩 상방 배출', 'ok');
         }
       } else if (st.phase === 'drill') {
