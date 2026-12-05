@@ -2293,9 +2293,9 @@
       tipCap.rotation.x = Math.PI / 2;
       tipCap.position.y = 0.01;
       grp.add(tipCap);
-      var topCap = new THREE.Mesh(new THREE.CircleGeometry(R * 0.999, 40), o.mat);
+      var topCap = new THREE.Mesh(new THREE.CircleGeometry(R * 1.006, 48), o.mat);
       topCap.rotation.x = -Math.PI / 2;
-      topCap.position.y = L + 0.012;
+      topCap.position.y = L + 0.05;
       grp.add(topCap);
 
       return { group: grp, geo: geo, hp: hp, L: L, R: R };
@@ -2337,7 +2337,7 @@
       grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 24), eMat));
 
       var rimMat = new THREE.MeshBasicMaterial({ color: rimColor, transparent: true, opacity: 0.92 });
-      var rimGeo = new THREE.TorusGeometry(holeR + 0.02, 0.085, 6, 64);
+      var rimGeo = new THREE.TorusGeometry(holeR + 0.42, 0.10, 6, 64);
       var top = new THREE.Mesh(rimGeo, rimMat);
       top.rotation.x = -Math.PI / 2;
       top.position.set(hx, t / 2 + 0.06, 0);
